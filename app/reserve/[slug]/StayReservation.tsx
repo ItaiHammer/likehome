@@ -2,23 +2,27 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { PAGE_ROUTES } from "@/constants/routes";
-import { findOverlap, money, overlapMessage, type OtherStay } from "@/lib/bookings";
-import { freeUnitId, markBookedRooms, mergeBookedNights, soldOutNights } from "@/lib/room-availability";
+import { findOverlap, guestLabel, money, overlapMessage, type OtherStay } from "@/lib/bookings";
+import { blockedOffsets as calendarBlockedOffsets, BLOCKED_NOTE, freeUnitId, markBookedRooms, mergeBookedNights, roomProblem } from "@/lib/room-availability";
 import { matchingRoom, roomFits } from "@/lib/stay-filters";
-import { cardErrors } from "@/lib/card";
+import { cardBrandLabel, cardErrors, typedCardBrand, type CardBrandLabel } from "@/lib/card";
+import { PRICE_CHANGED_ERROR, discountPoints, findDiscount, formatPoints, pointsToDollars } from "@/lib/rewards";
+import { cardExpired } from "@/utils/payment-logic";
 import { MAX_NIGHTS } from "@/utils/reservation-logic";
 import { addDays, formatDate, formatShort, nightsBetween, todayISO } from "../../_components/dates";
 import { isMotionReduced } from "../../_components/motion";
-import { buttonPrimary, buttonSecondary, Card, Field, Stars } from "../../_components/ui";
+import { buttonPrimary, buttonSecondary, Card, Field, Stars, Tag } from "../../_components/ui";
 import { HotelPhoto } from "../../MyBookings/_components/HotelPhoto";
 import { TAX_RATE, type Room, type Stay } from "../../_data/stays";
 import { checkoutRequest } from "./checkoutRequest";
 import { DateRangePicker } from "./DateRangePicker";
-import { GuestsField, guestLabel } from "./GuestsField";
+import { GuestsField } from "./GuestsField";
+import { SaveHotelButton } from "../../_components/SaveHotelButton";
 import { PhotoGallery } from "./PhotoGallery";
+import { RewardsSection, RewardsUnavailable } from "./RewardsSection";
 import { RoomOptions } from "./RoomOptions";
 import { StayOffers } from "./StayOffers";
 import { useBookedNightsLookup } from "./useBookedNightsLookup";
@@ -28,14 +32,14 @@ type Errors = Partial<Record<string, string>>;
 type Popover = "dates" | "guests" | null;
 type Contact = { firstName: string; lastName: string; email: string; phone: string };
 
-export interface PaymentMethod {
+type SavedCard = {
   id: string;
-  brand: "Visa" | "Mastercard" | "Amex" | "Discover" | "Card";
+  brand: CardBrandLabel;
   last4: string;
-  expMonth: string;
-  expYear: string;
-  isDefault?: boolean;
-}
+  expMonth: number;
+  expYear: number;
+  isDefault: boolean;
+};
 
 type Booking = {
   confirmation: string;
@@ -55,20 +59,10 @@ type StayProblem = { field: "dates" | "guests"; message: string };
 const noSubscribe = () => () => {};
 const CONTACT_FIELDS = ["firstName", "lastName", "email", "phone"] as const;
 
-// Card brand auto-detection
-const getCardBrand = (num: string): PaymentMethod["brand"] => {
-  const clean = num.replace(/\D/g, "");
-  if (/^4/.test(clean)) return "Visa";
-  if (/^(5[1-5]|2[2-7])/.test(clean)) return "Mastercard";
-  if (/^3[47]/.test(clean)) return "Amex";
-  if (/^(6011|65|64[4-9])/.test(clean)) return "Discover";
-  return "Card";
-};
-
 // Formats card number according to brand
 const formatCard = (v: string) => {
   const digits = v.replace(/\D/g, "");
-  const brand = getCardBrand(digits);
+  const brand = typedCardBrand(digits);
   const maxDigits = brand === "Amex" ? 15 : 16;
   const truncated = digits.slice(0, maxDigits);
 
@@ -100,9 +94,12 @@ export function StayReservation({
                                   otherStays = [],
                                   initial = {},
                                   search = "",
+                                  pointsBalance = null,
                                 }: {
   stay: Stay;
   account: { email: string } | null;
+  /** null: couldn't be read */
+  pointsBalance?: number | null;
   otherStays?: OtherStay[];
   initial?: StayChoices;
   search?: string;
@@ -125,13 +122,14 @@ export function StayReservation({
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
   const [booking, setBooking] = useState<Booking | null>(null);
+  const [rewardId, setRewardId] = useState<string | null>(null);
   const [contact, setContact] = useState<Contact>({ firstName: "", lastName: "", email: "", phone: "" });
 
-  // Saved Payment Methods State
-  const [savedCards, setSavedCards] = useState<PaymentMethod[]>([]);
-  const [selectedCardId, setSelectedCardId] = useState<string | "new">("new");
+  const [savedCards, setSavedCards] = useState<SavedCard[]>([]);
+  // null until the guest picks: the default card is used, even when the list arrives late
+  const [pickedCardId, setPickedCardId] = useState<string | null>(null);
   const [cardNumber, setCardNumber] = useState("");
-  const [saveCardForFuture, setSaveCardForFuture] = useState(true);
+  const [saveCardForFuture, setSaveCardForFuture] = useState(false);
 
   const [livePrices, setLivePrices] = useState<{ key: string; byId: Record<string, Partial<Room>> } | null>(null);
   // Every room the prices route listed, including ones saved after the page loaded because LiteAPI offered them for
@@ -178,22 +176,28 @@ export function StayReservation({
   const cleaning = nights ? stay.cleaningFee : 0;
   const taxes = Math.round((subtotal + cleaning) * (stay.taxRate ?? TAX_RATE));
   const total = subtotal + cleaning + taxes;
+  // Rewards need a saved booking (signed in, real hotel), where the total is exactly what /api/checkout charges.
+  // A discount is a percent of that total; one whose points no longer fit the balance is dropped.
+  const showRewards = Boolean(account) && stay.bookable;
+  const chosenReward = showRewards ? findDiscount(rewardId) : null;
+  // Cents, as the server rounds the total it prices the reward from
+  const rewardPoints = chosenReward ? discountPoints(chosenReward.percent, Math.round(total * 100) / 100) : 0;
+  const reward =
+    chosenReward && pointsBalance !== null && rewardPoints > 0 && rewardPoints <= pointsBalance
+      ? { ...chosenReward, points: rewardPoints, dollars: pointsToDollars(rewardPoints) }
+      : null;
+  // In cents, so a free stay comes to exactly $0
+  const amountDue = Math.max(0, Math.round((total - (reward?.dollars ?? 0)) * 100) / 100);
+  const pointsCoverStay = reward !== null && amountDue === 0;
   // Not part of the total: the guest pays these to the hotel
   const dueAtProperty = nights ? (room.dueAtProperty ?? 0) : 0;
   // Today is "" while rendering on the server, so the server and the browser agree on first render
   const today = useSyncExternalStore(noSubscribe, todayISO, () => "");
-  // Nights the guest already has booked at other hotels, as days from today, so the calendar crosses
-  // them out. Derived from `today` (empty on the server), so it fills in once the page is in the browser.
-  const userBookingBlockedOffsets = useMemo(() => {
-    if (!today) return [];
-    return otherStays.flatMap((booking) => {
-      const bookingOffsets: number[] = [];
-      for (let night = booking.checkIn; night < booking.checkOut; night = addDays(night, 1)) {
-        if (night >= today) bookingOffsets.push(nightsBetween(today, night));
-      }
-      return bookingOffsets;
-    });
-  }, [otherStays, today]);
+  // Nights the calendar crosses out, as days from today: no room that fits the party is free, or the
+  // guest is at another hotel. Derived from `today` (empty on the server), so it fills in once in the browser.
+  const blockedOffsets = [
+    ...new Set([...stay.blockedNights, ...calendarBlockedOffsets(rooms, { adults, children }, otherStays, today, { moreRoomsMayAppear: !!stay.liteapiId })]),
+  ];
 
   useEffect(() => {
     if (!priceKey || priceKey === initialKey || priceKey === liveKey) return;
@@ -227,69 +231,43 @@ export function StayReservation({
     };
   }, [priceKey, initialKey, liveKey, stay.slug]);
 
-  // Nights when every room here is booked. Also from `today`, so it fills in once in the browser.
-  // Not for LiteAPI hotels: LiteAPI can offer a party rooms the hotel hasn't saved yet.
-  const soldOutOffsets = useMemo(
-    () => (today ? soldOutNights(stay.liteapiId ? [] : stay.rooms).filter((night) => night >= today).map((night) => nightsBetween(today, night)) : []),
-    [stay.rooms, stay.liteapiId, today],
-  );
 
-  const blockedOffsets = [
-    ...new Set([...stay.blockedNights, ...soldOutOffsets, ...userBookingBlockedOffsets]),
-  ];
+  const detectedBrand = typedCardBrand(cardNumber);
 
-  const cancelBy = checkIn ? addDays(checkIn, -2) : "";
-  const freeCancel = !checkIn || !today || cancelBy > today;
-
-  const detectedBrand = getCardBrand(cardNumber);
-
+  // Saved cards only matter where a booking is saved: signed in, on a real hotel
+  const canUseSavedCards = Boolean(account) && stay.bookable;
   useEffect(() => {
-    async function loadSavedPaymentMethods() {
+    if (!canUseSavedCards) return;
+    const request = new AbortController();
+    (async () => {
       try {
-        const response = await fetch("/api/saved-payment-methods");
-        const result = await response.json();
-
-        if (!response.ok) {
-            throw new Error(result.error ?? "Could not load payment methods.");
-        }
-
-        const cards: PaymentMethod[] = (result.paymentMethods ?? []).map(
-          (pm: {
-            id: string;
-            brand: string;
-            last4: string;
-            exp_month: number;
-            exp_year: number;
-            is_default?: boolean;
-          }) => ({
+        const response = await fetch("/api/saved-payment", { signal: request.signal });
+        if (!response.ok) throw new Error(`Saved cards request failed (${response.status})`);
+        const result = (await response.json()) as {
+          paymentMethods?: { id: string; brand: string; last4: string; exp_month: number; exp_year: number; is_default?: boolean }[];
+        };
+        setSavedCards(
+          (result.paymentMethods ?? []).map((pm) => ({
             id: pm.id,
-            brand:
-              pm.brand === "visa"
-                ? "Visa"
-                : pm.brand === "mastercard"
-                  ? "Mastercard"
-                  : pm.brand === "amex"
-                    ? "Amex"
-                    : "Discover",
+            brand: cardBrandLabel(pm.brand),
             last4: pm.last4,
-            expMonth: String(pm.exp_month).padStart(2, "0"),
-            expYear: String(pm.exp_year),
-            isDefault: pm.is_default,
-          })
+            expMonth: Number(pm.exp_month),
+            expYear: Number(pm.exp_year),
+            isDefault: Boolean(pm.is_default),
+          })),
         );
-
-        setSavedCards(cards);
-
-        const defaultCard = cards.find((card) => card.isDefault) ?? cards[0];
-        if (defaultCard) {
-          setSelectedCardId(defaultCard.id);
-        }
-      } catch (error) {
-        console.error("Failed to load saved payment methods:", error);
+      } catch {
+        // The new-card form still works without them
       }
-    }
-    loadSavedPaymentMethods();
-  }, []);
+    })();
+    return () => request.abort();
+  }, [canUseSavedCards]);
+
+  const isExpired = (card: SavedCard) => Boolean(today) && cardExpired(card.expMonth, card.expYear, today);
+  const usableCards = savedCards.filter((card) => !isExpired(card));
+  const defaultCardId = (usableCards.find((card) => card.isDefault) ?? usableCards[0])?.id ?? "new";
+  const pickedIsUsable = pickedCardId === "new" || usableCards.some((card) => card.id === pickedCardId);
+  const selectedCardId = pickedCardId !== null && pickedIsUsable ? pickedCardId : defaultCardId;
 
   const setDatesOpen = useCallback((open: boolean) => setPopover((p) => (open ? "dates" : p === "dates" ? null : p)), []);
   const setGuestsOpen = useCallback((open: boolean) => setPopover((p) => (open ? "guests" : p === "guests" ? null : p)), []);
@@ -338,18 +316,17 @@ export function StayReservation({
   function stayProblem(): StayProblem | null {
     if (!nights) return { field: "dates", message: "" };
     if (nights > MAX_NIGHTS) return { field: "dates", message: `Stays can be up to ${MAX_NIGHTS} nights.` };
+    const clash = stay.bookable ? findOverlap(otherStays, checkIn, checkOut) : null;
+    if (clash) return { field: "dates", message: overlapMessage(clash) };
     const booked = blockedOffsets.map((offset) => addDays(todayISO(), offset));
     if (booked.some((night) => night >= checkIn && night < checkOut)) return { field: "dates", message: "Some of those nights are already booked." };
     if (lookingUp) return { field: "dates", message: "Still checking which rooms are free on those dates. Try again in a moment." };
     // The booking API judges "today" in the guest's time zone (sent with the booking), so this uses the local date
     if (stay.bookable && checkIn < todayISO()) return { field: "dates", message: "That check-in date is too soon to book. Pick a later date." };
-    const clash = stay.bookable ? findOverlap(otherStays, checkIn, checkOut) : null;
-    if (clash) return { field: "dates", message: overlapMessage(clash) };
     if (guests > room.sleeps) return { field: "guests", message: `${room.name} sleeps up to ${room.sleeps}. Pick a bigger room or fewer guests.` };
     if (!roomFits(room, guests, adults, children)) return { field: "guests", message: `${room.name} is too small for ${guestLabel(adults, children)}. Pick another room.` };
-    if (room.bookedForDates) return { field: "guests", message: `${room.name} is booked for those dates. Pick another room or change your dates.` };
-    if (room.soldOut) return { field: "guests", message: `${room.name} is sold out. Pick another room.` };
-    return null;
+    const taken = roomProblem(room);
+    return taken ? { field: "guests", message: taken } : null;
   }
 
   function goTo(next: Step) {
@@ -474,26 +451,29 @@ export function StayReservation({
     }
 
     saveContact();
-    const snapshot = { email: text("email"), roomName: room.name, checkIn, checkOut, adults, children, total };
+    const snapshot = { email: text("email"), roomName: room.name, checkIn, checkOut, adults, children, total: amountDue };
     setSubmitting(true);
 
     const selectedCard = savedCards.find(
       (card) => card.id === selectedCardId
     );
 
+    // Use whichever identical room is free for these dates.
+    const roomToBook = freeUnitId(room, checkIn, checkOut) ?? room.id;
     const payload = selectedCard
       ? checkoutRequest({
-          roomId: room.id,
+          roomId: roomToBook,
           checkIn,
           checkOut,
           adults, 
           children,
           savedPaymentMethodId: selectedCard.id,
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          rewardId: reward?.id,
+          expectedTotal: total,
         })
       : checkoutRequest({
-          // Use whichever identical room is free for these dates.
-          roomId: freeUnitId(room, checkIn, checkOut) ?? room.id,
+          roomId: roomToBook,
           checkIn,
           checkOut,
           adults, 
@@ -503,18 +483,22 @@ export function StayReservation({
           cvc: text("cvc"),
           cardName: text("cardName"),
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          rewardId: reward?.id,
+          expectedTotal: total,
         });
 
     saveRequest.current?.abort();
     const request = new AbortController();
     saveRequest.current = request;
-    void saveBooking(snapshot, payload, request.signal);
+    void saveBooking(snapshot, payload, reward?.points ?? 0, request.signal, !selectedCard && saveCardForFuture);
   }
 
   async function saveBooking(
       snapshot: Omit<Booking, "confirmation" | "saved">,
       payload: ReturnType<typeof checkoutRequest>,
+      shownPoints: number,
       signal: AbortSignal,
+      saveCard: boolean,
   ) {
     const fail = (message: string, signIn = false) => {
       setSubmitting(false);
@@ -542,10 +526,18 @@ export function StayReservation({
       const body = (await res.json().catch(() => ({}))) as { error?: string; reservation?: { id?: string; total_price?: number | string } };
       if (res.status === 401) return fail("Your sign-in has ended. Sign in again to finish booking.", true);
       if (res.status === 402) {
+        const message = `${body.error ?? "Your card was declined."} Try another card.`;
+        // A saved card has no card number field to show it under
+        if ("saved_payment_method_id" in payload.payment) return fail(message);
         setSubmitting(false);
-        setErrors({ cardNumber: `${body.error ?? "Your card was declined."} Try another card.` });
+        setErrors({ cardNumber: message });
         document.getElementById("cardNumber")?.focus();
         return;
+      }
+      if (res.status === 409 && body.error === PRICE_CHANGED_ERROR) {
+        // Reload the server price so the reward is re-priced before they try again
+        router.refresh();
+        return fail(body.error);
       }
       if (res.status === 409) {
         setSubmitting(false);
@@ -553,10 +545,21 @@ export function StayReservation({
       }
       if (!res.ok || !body.reservation) return fail(body.error ?? "We couldn’t save your booking. Try again.");
 
+      if (saveCard) {
+        // The booking is already made, so a card that can't be saved doesn't stop it
+        await fetch("/api/saved-payment", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...payload.payment, time_zone: payload.time_zone }),
+          signal,
+        }).catch(() => undefined);
+      }
+
       const { id, total_price } = body.reservation;
       router.refresh();
       if (id) {
-        router.push(`${PAGE_ROUTES.MY_BOOKINGS}/${id}/confirmed`);
+        // The points shown here, so the confirmation can say if the server spent fewer
+        router.push(`${PAGE_ROUTES.MY_BOOKINGS}/${id}/confirmed${shownPoints ? `?points=${shownPoints}` : ""}`);
         return;
       }
 
@@ -631,78 +634,84 @@ export function StayReservation({
                 </div>
               </Card>
 
+              {showRewards && pointsBalance === null && <RewardsUnavailable step={2} />}
+              {showRewards && pointsBalance !== null && (
+                <RewardsSection
+                  step={2}
+                  hotelName={stay.name}
+                  balance={pointsBalance}
+                  total={total}
+                  appliedId={reward?.id ?? null}
+                  onApply={setRewardId}
+                  onRemove={() => setRewardId(null)}
+                />
+              )}
+
               <Card as="section">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-[32px] font-bold leading-10 text-ink">2. Payment details</h2>
+                  <h2 className="text-[32px] font-bold leading-10 text-ink">{showRewards ? 3 : 2}. Payment details</h2>
                   {selectedCardId === "new" && (
                       <span className="text-xs font-bold text-blue-dark">{detectedBrand}</span>
                   )}
                 </div>
+                {/* checkout_reservation checks the card even when points pay for everything */}
+                {pointsCoverStay && (
+                    <p role="status" className="mt-2 text-sm text-slate">
+                      Your points cover this stay, so your card won’t be charged. We still need a card on file.
+                    </p>
+                )}
 
-                {/* Saved Cards Selection List */}
                 {savedCards.length > 0 && (
-                    <div className="mt-4 space-y-2">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-slate">Select payment method</p>
-                      <div className="space-y-2">
-                        {savedCards.map((card) => (
-                            <label
-                                key={card.id}
-                                className={`flex items-center justify-between rounded-xl border p-3 cursor-pointer transition-all ${
-                                    selectedCardId === card.id
-                                        ? "border-blue bg-blue/5 shadow-sm"
-                                        : "border-edge bg-surface hover:bg-paper"
-                                }`}
-                            >
-                              <div className="flex items-center gap-3">
+                    <fieldset className="mt-5">
+                      <legend className="mb-2 text-base font-semibold leading-5 text-ink">Pay with</legend>
+                      <div className="flex flex-col gap-3">
+                        {[...savedCards.map((card) => ({ card, id: card.id })), { card: null, id: "new" }].map(({ card, id }) => {
+                          const expired = card ? isExpired(card) : false;
+                          const on = !expired && selectedCardId === id;
+                          return (
+                              <label
+                                  key={id}
+                                  // Same states as the room options: default, selected, disabled
+                                  className={`flex items-center gap-4 rounded-control border p-4 transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-blue ${
+                                      expired
+                                          ? "cursor-not-allowed border-disabled bg-disabled"
+                                          : on
+                                              ? "cursor-pointer border-blue bg-surface ring-1 ring-blue"
+                                              : "cursor-pointer border-edge bg-surface hover:border-blue"
+                                  }`}
+                              >
                                 <input
                                     type="radio"
-                                    name="payment_selection"
-                                    value={card.id}
-                                    checked={selectedCardId === card.id}
-                                    onChange={() => setSelectedCardId(card.id)}
-                                    className="text-blue focus:ring-blue"
+                                    name="paymentChoice"
+                                    value={id}
+                                    checked={on}
+                                    disabled={expired}
+                                    onChange={() => setPickedCardId(id)}
+                                    className="h-4 w-4 shrink-0 accent-blue"
                                 />
-                                <div>
-                                  <p className="text-xs font-semibold text-ink">
-                                    {card.brand} ending in {card.last4}
+                                <div className="min-w-0 flex-1">
+                                  <p className={`text-base font-semibold leading-5 ${expired ? "text-slate" : "text-ink"}`}>
+                                    {card ? `${card.brand} ending in ${card.last4}` : "Use a new card"}
                                   </p>
-                                  <p className="text-[11px] text-slate">
-                                    Expires {card.expMonth}/{card.expYear}
-                                  </p>
+                                  {card && (
+                                      <p className="mt-1 text-sm text-slate">
+                                        {expired ? "Expired" : "Expires"} {String(card.expMonth).padStart(2, "0")}/{card.expYear}
+                                      </p>
+                                  )}
                                 </div>
-                              </div>
-                              {card.isDefault && (
-                                  <span className="text-[10px] font-medium text-slate bg-paper border border-edge px-2 py-0.5 rounded-md">
-                            Default
-                          </span>
-                              )}
-                            </label>
-                        ))}
-
-                        <label
-                            className={`flex items-center gap-3 rounded-xl border p-3 cursor-pointer transition-all ${
-                                selectedCardId === "new"
-                                    ? "border-blue bg-blue/5 shadow-sm"
-                                    : "border-edge bg-surface hover:bg-paper"
-                            }`}
-                        >
-                          <input
-                              type="radio"
-                              name="payment_selection"
-                              value="new"
-                              checked={selectedCardId === "new"}
-                              onChange={() => setSelectedCardId("new")}
-                              className="text-blue focus:ring-blue"
-                          />
-                          <span className="text-xs font-semibold text-ink">Use a new credit or debit card</span>
-                        </label>
+                                {card?.isDefault && !expired && <Tag>Default</Tag>}
+                                {expired && <Tag>Expired</Tag>}
+                              </label>
+                          );
+                        })}
                       </div>
-                    </div>
+                    </fieldset>
                 )}
 
                 {/* New Card Fields */}
                 {selectedCardId === "new" && (
-                    <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                    // Typing a new card is a choice too, so a saved list that loads late doesn't replace it
+                    <div className="mt-5 grid gap-4 sm:grid-cols-2" onInput={() => setPickedCardId((picked) => picked ?? "new")}>
                       <Field
                           id="cardNumber"
                           name="cardNumber"
@@ -749,17 +758,17 @@ export function StayReservation({
                       <Field id="cardName" name="cardName" label="Name on card" autoComplete="cc-name" error={errors.cardName} onChange={() => clear("cardName")} />
                       <Field id="postalCode" name="postalCode" label="Billing postal code" autoComplete="postal-code" maxLength={5} error={errors.postalCode} onChange={() => clear("postalCode")} />
 
-                      <div className="sm:col-span-2 pt-1">
-                        <label className="flex items-center gap-2 cursor-pointer">
-                          <input
-                              type="checkbox"
-                              checked={saveCardForFuture}
-                              onChange={(e) => setSaveCardForFuture(e.target.checked)}
-                              className="rounded border-edge text-blue focus:ring-blue"
-                          />
-                          <span className="text-xs text-slate">Save this card to my account for future bookings</span>
-                        </label>
-                      </div>
+                      {canUseSavedCards && (
+                          <label className="flex cursor-pointer items-center gap-2 text-sm text-ink sm:col-span-2">
+                            <input
+                                type="checkbox"
+                                checked={saveCardForFuture}
+                                onChange={(e) => setSaveCardForFuture(e.target.checked)}
+                                className="h-4 w-4 shrink-0 accent-blue"
+                            />
+                            Save this card for next time
+                          </label>
+                      )}
                     </div>
                 )}
               </Card>
@@ -786,7 +795,8 @@ export function StayReservation({
                           setCheckOut(b);
                           clear("dates");
                         }}
-                        blockedOffsets={stay.blockedNights}
+                        blockedOffsets={blockedOffsets}
+                        blockedNote={BLOCKED_NOTE}
                         open={popover === "dates"}
                         onOpenChange={setDatesOpen}
                         onDone={foldDates}
@@ -822,14 +832,20 @@ export function StayReservation({
                     <Line label={`${money(room.nightly)} × ${nights} ${nights === 1 ? "night" : "nights"}`} value={money(subtotal)} />
                     {stay.cleaningFee > 0 && <Line label="Cleaning fee" value={money(cleaning)} />}
                     {taxes > 0 && <Line label="Taxes and fees" value={money(taxes)} />}
+                    {reward && <Line label={`${reward.category} reward`} value={`−${money(reward.dollars)}`} />}
                     <div className="flex justify-between border-t border-edge pt-3 text-lg font-bold text-ink">
                       <dt>Total</dt>
-                      <dd>{money(total)}</dd>
+                      <dd>{money(amountDue)}</dd>
                     </div>
                   </dl>
               ) : (
                   <p className="mt-5 border-t border-edge pt-5 text-sm text-slate">Add your dates to see the total for your stay.</p>
               )}
+            {reward && nights > 0 && (
+              <p className="mt-2 text-sm text-slate">
+                You saved {money(reward.dollars)} with {formatPoints(reward.points)}
+              </p>
+            )}
             {dueAtProperty > 0 && <p className="mt-2 text-sm text-slate">{dueAtPropertyText(dueAtProperty)}</p>}
 
             {checkIn && (
@@ -863,8 +879,10 @@ export function StayReservation({
                       </svg>
                       Confirming…
                     </>
+                ) : pointsCoverStay ? (
+                    "Confirm and book"
                 ) : nights > 0 ? (
-                    `Confirm and pay ${money(total)}`
+                    `Confirm and pay ${money(amountDue)}`
                 ) : (
                     "Confirm and pay"
                 )}
@@ -883,7 +901,11 @@ export function StayReservation({
         </Link>
 
         <div className="mt-4">
-          <h1 className="break-words text-balance font-serif text-[40px] leading-[48px] text-ink sm:text-[56px] sm:leading-[64px]">{stay.name}</h1>
+          <div className="flex items-start justify-between gap-4">
+            <h1 className="min-w-0 break-words text-balance font-serif text-[40px] leading-[48px] text-ink sm:text-[56px] sm:leading-[64px]">{stay.name}</h1>
+            {/* Database hotels only: a saved hotel is stored by hotels.id, which sample stays don't have */}
+            {stay.bookable && <SaveHotelButton hotelId={stay.slug} hotelName={stay.name} className="mt-2 shrink-0 sm:mt-4" />}
+          </div>
           <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-base text-slate">
             <span>{stay.location}</span>
             {stay.rating !== null && (
@@ -950,6 +972,7 @@ export function StayReservation({
                   clear("dates");
                 }}
                 blockedOffsets={blockedOffsets}
+                blockedNote={BLOCKED_NOTE}
                 open={popover === "dates"}
                 onOpenChange={setDatesOpen}
                 error={errors.dates}
