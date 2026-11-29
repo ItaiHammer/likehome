@@ -86,6 +86,7 @@ test("after choosing, the other role's area and unsafe targets go home", () => {
   const home = [
     ['/MyBookings', 'business'], ['/MyBookings/123', 'business'], ['/mybookings', 'business'],
     ['/MyBookings?x=1', 'business'], ['/listings', 'personal'], ['/listings/new', 'personal'],
+    ['/property-dashboard/account', 'personal'], ['/property-dashboard/promotions', 'personal'],
     [null, 'personal'], ['//x.com', 'business'],
   ]
   for (const [next, type] of home) assert.equal(afterChoicePath(next, type), '/', `${next} ${type}`)
@@ -93,6 +94,8 @@ test("after choosing, the other role's area and unsafe targets go home", () => {
 
 test('after choosing, your own area and neutral pages are kept', () => {
   assert.equal(afterChoicePath('/listings/new?a=1', 'business'), '/listings/new?a=1')
+  assert.equal(afterChoicePath('/property-dashboard/account', 'business'), '/property-dashboard/account')
+  assert.equal(afterChoicePath('/property-dashboard/promotions', 'business'), '/property-dashboard/promotions')
   assert.equal(afterChoicePath('/MyBookings', 'personal'), '/MyBookings')
   assert.equal(afterChoicePath('/search?city=sf', 'business'), '/search?city=sf')
 })
