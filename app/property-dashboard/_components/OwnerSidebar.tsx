@@ -1,13 +1,16 @@
 import Link from "next/link";
 import { AccountSidebarFrame } from "@/app/_components/AccountSidebarFrame";
+import { PAGE_ROUTES } from "@/constants/routes";
 
 const sections = [
-  { label: "My listings", href: "/listings", key: "listings" },
-  { label: "Customers", href: "/property-dashboard/customers", key: "customers" },
-  { label: "Messages", href: "/property-dashboard/messages", key: "messages" },
+  { label: "My listings", href: PAGE_ROUTES.LISTINGS, key: "listings" },
+  { label: "Customers", href: PAGE_ROUTES.OWNER_CUSTOMERS, key: "customers" },
+  { label: "Messages", href: PAGE_ROUTES.OWNER_MESSAGES, key: "messages" },
+  { label: "Promotions", href: PAGE_ROUTES.OWNER_PROMOTIONS, key: "promotions" },
+  { label: "Account", href: PAGE_ROUTES.OWNER_ACCOUNT, key: "account" },
 ] as const;
 
-type ActiveSection = (typeof sections)[number]["key"];
+export type OwnerSidebarSection = (typeof sections)[number]["key"];
 
 export function OwnerSidebar({
   active,
@@ -15,7 +18,7 @@ export function OwnerSidebar({
   email,
   className = "",
 }: {
-  active: ActiveSection;
+  active: OwnerSidebarSection;
   name: string | null;
   email: string | null;
   className?: string;
