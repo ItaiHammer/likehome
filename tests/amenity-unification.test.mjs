@@ -20,20 +20,55 @@ test('search options stay the same; the editor matches visible labels', async ()
   assert.deepEqual(amenitiesFromTags(['Fitness center','Wi-Fi']), ['wifi','fitness_center']);
 });
 
-test('room feature selection survives editing validation and draft serialization', () => {
+test('new room forms cannot add room amenities; existing room tags survive ordinary edits', () => {
   let state = initEditorState({ tab: 'rooms' });
-  state = editorReducer(state, {type: 'openRoom'});
+  state = editorReducer(state, { type: 'openRoom' });
   assert.equal(hasRoomEdits(state), false);
-  state = editorReducer(state, {type: 'toggleRoomAmenity', amenity: 'Microwave', checked: true});
-  state = editorReducer(state, {type: 'toggleRoomAmenity', amenity: 'Free Wi-Fi', checked: true});
-  assert.deepEqual(state.roomEditor.form.amenities, ['Microwave','Free Wi-Fi']);
+  assert.deepEqual(state.roomEditor.form.amenities, []);
+  assert.equal(Reflect.has(state.roomEditor.form, 'roomType'), true);
+  state = editorReducer(state, { type: 'editRoom', field: 'roomType', value: 'Ocean King' });
   assert.equal(hasRoomEdits(state), true);
-  const form = {...state.roomEditor.form,roomType:'Ocean King',bedConfiguration:'1 King bed',maxGuests:'2',roomCount:'2',nightlyRate:'199'};
-  const validated = checkRoomForm(form);
-  assert.deepEqual(validated.errors, {});
-  assert.deepEqual(validated.room.amenities, ['Microwave','Free Wi-Fi']);
-  const draft = { id:'o1', ...validated.room };
-  assert.deepEqual(readRooms([draft])[0].amenities, ['Microwave','Free Wi-Fi']);
+  assert.deepEqual(state.roomEditor.form.amenities, []);
+  const newRoom = checkRoomForm({ ...state.roomEditor.form,
+    bedConfiguration: '1 King bed', maxGuests: '2', roomCount: '2', nightlyRate: '199' });
+  assert.deepEqual(newRoom.errors, {});
+  assert.deepEqual(newRoom.room.amenities, []);
+
+  const existing = { id: 'r1', roomType: 'King', bedConfiguration: '1 King bed',
+    maxGuests: 2, roomCount: 1, nightlyRateCents: 19900, description: '',
+    amenities: ['ADA Compliant', 'Free Wi-Fi'] };
+  state = initEditorState({ tab: 'rooms', listing: {
+    id: 'l1', ownerId: 'o1', name: 'Hotel', propertyType: 'hotel', streetAddress: '123 Main',
+    city: 'City', region: 'CA', postalCode: '95101', country: 'US', description: '',
+    amenities: [], photos: [], rooms: [existing],
+  } });
+  state = editorReducer(state, { type: 'openRoom', room: existing });
+  assert.deepEqual(state.roomEditor.form.amenities, existing.amenities);
+  state = editorReducer(state, { type: 'editRoom', field: 'nightlyRate', value: '205' });
+  assert.deepEqual(state.roomEditor.form.amenities, existing.amenities);
+  const edited = checkRoomForm(state.roomEditor.form);
+  assert.deepEqual(edited.errors, {});
+  assert.deepEqual(edited.room.amenities, existing.amenities);
+  const changedRoom = { id: existing.id, ...edited.room };
+  assert.deepEqual(readRooms([changedRoom])[0].amenities, existing.amenities);
+  state = editorReducer(state, { type: 'saveRoom', room: changedRoom });
+  assert.deepEqual(state.draft.rooms[0].amenities, existing.amenities);
+});
+
+test('owner editor has no room-amenity input or toggle, but preview still renders existing tags', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
+  const [roomForm, panel, editor, reducer, preview] = await Promise.all([
+    read('../app/listings/_components/RoomForm.tsx'),
+    read('../app/listings/_components/RoomsPanel.tsx'),
+    read('../app/listings/_components/PropertyEditor.tsx'),
+    read('../app/listings/_components/editor-state.ts'),
+    read('../app/listings/_components/ListingPreview.tsx'),
+  ]);
+  assert.doesNotMatch(roomForm, /Room-specific amenities|room-amenity-|onToggleAmenity|ROOM_AMENITIES/);
+  assert.doesNotMatch(panel + editor + reducer, /toggleRoomAmenity|onToggleAmenity/);
+  assert.match(preview, /propertyWideOffers/);
+  assert.match(preview, /roomOnlyAmenities/);
 });
 
 test('rooms with different amenities do not collapse together; saving edits preserves room IDs', () => {
@@ -65,13 +100,4 @@ test('amenities common to every room show only in the property section', () => {
  const property = propertyWideOffers(['Parking'],rooms).map(o => o.label);
  assert.deepEqual(roomOnlyAmenities(rooms[0],property),['Microwave']);
  assert.deepEqual(roomOnlyAmenities(rooms[1],property),['Refrigerator']);
-});
-
-test('SQL migration updates and inserts room tags without replacing booked room IDs', async () => {
- const {readFile} = await import('node:fs/promises');
- const sql = await readFile(new URL('../supabase/migrations/20261127_owner_room_amenities.sql', import.meta.url),'utf8');
- assert.match(sql,/tags = case when v_item \? 'tags'/);
- assert.match(sql,/update public\.rooms/);
- assert.match(sql,/insert into public\.rooms/);
- assert.match(sql,/jsonb_array_elements_text\(item -> 'tags'\)/);
 });

@@ -1,8 +1,6 @@
 import { Button, Field, inputClass, labelClass, Stepper } from "@/app/_components/ui";
 import { checkRoomForm, type RoomForm as RoomFormValues, type RoomFormErrors, type RoomTextField } from "@/lib/validation/listing";
-import { ROOM_AMENITIES, type ListingRoom, type RoomAmenity } from "@/types/listing";
-import { displayAmenityLabel } from "@/app/search/types";
-import { Checkbox } from "./Checkbox";
+import type { ListingRoom } from "@/types/listing";
 import type { RoomEditor } from "./editor-state";
 import { FormSection } from "./FormSection";
 import { PanelHeading } from "./PanelHeading";
@@ -24,7 +22,6 @@ const bedFormatError = (value: string, editing: boolean) => value.trim() &&
 type Props = {
   editor: RoomEditor;
   onChange: (field: RoomTextField, value: string) => void;
-  onToggleAmenity: (amenity: RoomAmenity, checked: boolean) => void;
   onInvalid: (errors: RoomFormErrors) => void;
   onApply: (room: ListingRoom) => void;
   onCancel: () => void;
@@ -32,7 +29,7 @@ type Props = {
 };
 
 // "Apply changes" only updates the draft; the property's "Save changes" is what saves it.
-export function RoomForm({ editor, onChange, onToggleAmenity, onInvalid, onApply, onCancel, onRemove }: Props) {
+export function RoomForm({ editor, onChange, onInvalid, onApply, onCancel, onRemove }: Props) {
   const { form, errors, roomId } = editor;
 
   const control = (field: RoomTextField) => ({
@@ -115,24 +112,6 @@ export function RoomForm({ editor, onChange, onToggleAmenity, onInvalid, onApply
                 />
               </div>
             </div>
-          </div>
-        </FormSection>
-
-        <FormSection
-          title="Room-specific amenities (optional)"
-          description="Only select amenities available in this room type. Property-wide amenities belong in the Amenities tab."
-          group
-        >
-          <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
-            {ROOM_AMENITIES.map((amenity) => (
-              <Checkbox
-                key={amenity}
-                id={`room-amenity-${amenity.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
-                label={displayAmenityLabel(amenity)}
-                checked={form.amenities.includes(amenity)}
-                onChange={(checked) => onToggleAmenity(amenity, checked)}
-              />
-            ))}
           </div>
         </FormSection>
 

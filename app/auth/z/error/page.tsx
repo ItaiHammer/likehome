@@ -17,7 +17,7 @@ export default async function AuthzError(props: PageProps<"/auth/z/error">) {
         <p className="text-sm font-semibold text-blue">Access</p>
         <h1 className="mt-3 font-serif text-[40px] leading-[48px] text-ink">We couldn&apos;t show you this page.</h1>
         <p className="mt-3 leading-7 text-slate">Your account type doesn&apos;t have permission to view this page.<br></br>If you think this is a mistake, please try signing in again.</p>
-        <div className="mt-8 flex flex-wrap gap-3">
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Button href={retry}>Try again</Button>
           <Button variant="secondary" href="/">
             Go to the home page

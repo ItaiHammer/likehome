@@ -1,4 +1,3 @@
-import {WindowScene} from "@/app/_components/WindowScene";
 import {Button} from "@/app/_components/ui";
 
 const STEPS = [
@@ -58,10 +57,12 @@ export function EmptyListings() {
                 </Button>
             </section>
 
-            <div className="hidden overflow-hidden rounded-lg border border-edge xl:block">
-                <WindowScene
-                    variant="sea"
-                    id="scene-empty-listings"
+            <div className="relative hidden min-h-0 overflow-hidden rounded-lg border border-edge xl:block">
+                <img
+                    src="/login/likehome-coastal-room-signin.png"
+                    alt="LikeHome coastal room overlooking the sea"
+                    loading="lazy"
+                    className="absolute inset-0 h-full w-full object-cover object-center"
                 />
             </div>
         </div>

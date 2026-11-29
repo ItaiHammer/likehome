@@ -484,7 +484,6 @@ export function PropertyEditor({
               editor={state.roomEditor}
               onOpen={(room) => dispatch({ type: "openRoom", room })}
               onChange={(field, value) => dispatch({ type: "editRoom", field, value })}
-              onToggleAmenity={(amenity, checked) => dispatch({ type: "toggleRoomAmenity", amenity, checked })}
               onInvalid={(errors) => dispatch({ type: "roomInvalid", errors })}
               onApply={(room) => dispatch({ type: "saveRoom", room })}
               onCancel={() => dispatch({ type: "closeRoom" })}

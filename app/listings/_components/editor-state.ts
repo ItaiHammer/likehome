@@ -1,6 +1,6 @@
 import { draftFromListing, HOTEL_INFO_FIELDS, roomToForm, type HotelInfoErrors, type RoomForm, type RoomFormErrors, type RoomTextField } from "../../../lib/validation/listing.ts";
 import { travelerTypes } from "../../search/types.ts";
-import { AMENITIES, ROOM_AMENITIES, type RoomAmenity, type Amenity, type HotelInfo, type Listing, type ListingDraft, type ListingPhoto, type ListingRoom } from "../../../types/listing.ts";
+import { AMENITIES, type Amenity, type HotelInfo, type Listing, type ListingDraft, type ListingPhoto, type ListingRoom } from "../../../types/listing.ts";
 
 export const EDITOR_TABS = ["info", "photos", "amenities", "rooms"] as const;
 export type EditorTab = (typeof EDITOR_TABS)[number];
@@ -47,7 +47,6 @@ export type EditorAction =
   | { type: "toggleIdealFor"; category: string; checked: boolean }
   | { type: "openRoom"; room?: ListingRoom }
   | { type: "editRoom"; field: RoomTextField; value: string }
-  | { type: "toggleRoomAmenity"; amenity: RoomAmenity; checked: boolean }
   | { type: "roomInvalid"; errors: RoomFormErrors }
   | { type: "roomSaveInvalid"; errors: RoomFormErrors }
   | { type: "closeRoom" }
@@ -149,18 +148,6 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         ...state,
         roomEditor: { ...state.roomEditor, form: { ...state.roomEditor.form, [action.field]: action.value }, errors },
         problem: state.problem === "invalid" && !hasErrors ? "none" : state.problem,
-      };
-    }
-    case "toggleRoomAmenity": {
-      if (!state.roomEditor) return state;
-      const { amenity, checked } = action;
-      return {
-        ...state,
-        roomEditor: {
-          ...state.roomEditor,
-          form: { ...state.roomEditor.form, amenities: ROOM_AMENITIES.filter((a) => a === amenity ? checked : state.roomEditor!.form.amenities.includes(a)) },
-        },
-        problem: "none",
       };
     }
     case "roomInvalid":
