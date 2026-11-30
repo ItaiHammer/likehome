@@ -29,7 +29,7 @@ export async function search(searchParams: SearchRequest, pageOptions?: PageOpti
     const standardizedParams = getSearchParams(searchParams);
     const location = toStoredLocation(standardizedParams?.location);
 
-    const result = await searchAvailableHotels({
+    const filters = {
         ...(pageOptions?.page !== undefined && { page: pageOptions.page }),
         ...(pageOptions?.pageSize !== undefined && { page_size: pageOptions.pageSize }),
         ...(liteapiIds?.length && { liteapi_ids: liteapiIds }),
@@ -48,7 +48,19 @@ export async function search(searchParams: SearchRequest, pageOptions?: PageOpti
         bed_size: standardizedParams?.beds?.size,
         tags: standardizedParams?.tags,
         sort: standardizedParams?.sort
-    });
+    };
+    let result = await searchAvailableHotels(filters);
+    const query = searchParams?.where?.trim();
+    if (query && !query.includes(',') && !liteapiIds?.length && !result?.error && result?.total === 0) {
+        // An empty later page doesn't mean the city has no matches.
+        const city = (pageOptions?.page ?? 1) > 1
+            ? await searchAvailableHotels({ ...filters, page: 1, page_size: 1 })
+            : result;
+        if (city.error) result = city;
+        else if (city.total === 0) {
+            result = await searchAvailableHotels({ ...filters, city: undefined, query });
+        }
+    }
 
     return {
         params: standardizedParams,
