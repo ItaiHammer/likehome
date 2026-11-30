@@ -22,7 +22,7 @@ export function RewardCard({ reward, points, value, balance, applied = false, un
   const tone = applied ? "border-blue bg-blue/5 ring-2 ring-inset ring-blue" : locked ? "border-edge bg-disabled" : "border-edge bg-surface";
 
   return (
-    <article aria-label={reward.title} className={`flex min-h-[255px] w-full min-w-0 flex-col rounded-lg border p-2.5 ${tone}`}>
+    <article aria-label={reward.title} className={`flex min-h-[210px] w-full min-w-0 flex-col rounded-lg border p-2.5 ${tone}`}>
       <p className={`text-xs font-semibold uppercase ${locked ? "text-slate" : "text-blue-dark"}`}>{reward.category}</p>
       <div className="mt-4 min-w-0 px-1">
         <h3 className="min-h-10 text-base font-semibold leading-5 text-ink">{reward.title}</h3>

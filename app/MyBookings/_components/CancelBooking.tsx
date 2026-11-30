@@ -138,10 +138,14 @@ export function CancelBookingDialog({
               )}
 
               <div className="mt-6 flex flex-wrap gap-3">
-                <Button onClick={close} aria-disabled={pending || undefined}>
+                <Button variant="secondary" onClick={close} aria-disabled={pending || undefined}>
                   Keep reservation
                 </Button>
-                <Button variant="secondary" onClick={confirm} loading={pending}>
+                <Button
+                  onClick={confirm}
+                  loading={pending}
+                  className="!bg-[#a62330] !text-white hover:!bg-[#891b26]"
+                >
                   Cancel reservation
                 </Button>
               </div>

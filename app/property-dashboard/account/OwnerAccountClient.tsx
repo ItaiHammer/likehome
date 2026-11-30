@@ -143,12 +143,11 @@ export function OwnerAccountClient({
         </p>
       )}
 
-      <div className="grid gap-5 md:grid-cols-2">
-        <Card as="section" className="flex flex-col justify-between gap-5">
+      <div className="grid items-stretch gap-5 md:grid-cols-2">
+        <Card as="section" padding="none" className="flex h-full flex-col justify-between gap-4 p-5 lg:p-6">
           <div className="space-y-4">
             <div>
-              <h2 className="font-serif text-[26px] leading-8 text-ink">Account details</h2>
-              <p className="mt-1 text-sm text-slate">
+              <h2 className="font-serif text-[32px] leading-10 text-ink">Account details</h2>              <p className="mt-1 text-sm text-slate">
                 Your owner profile and connected sign-in information.
               </p>
             </div>
@@ -156,7 +155,7 @@ export function OwnerAccountClient({
             <div className="flex items-center gap-3.5">
               <span
                 aria-hidden="true"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-edge bg-paper text-sm font-semibold text-blue-dark"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#3d66a6] text-sm font-semibold text-white"
               >
                 {initials(activeName || null, activeEmail)}
               </span>
@@ -228,16 +227,15 @@ export function OwnerAccountClient({
           </div>
         </Card>
 
-        <Card as="section" className="flex flex-col justify-between gap-5">
-          <div className="space-y-4">
+        <Card as="section" padding="none" className="flex h-full flex-col gap-5 p-5 lg:p-6">
+          <div className="space-y-5">
             <div>
-              <h2 className="font-serif text-[26px] leading-8 text-ink">Portfolio overview</h2>
-              <p className="mt-1 text-sm text-slate">
+              <h2 className="font-serif text-[32px] leading-10 text-ink">Portfolio overview</h2>              <p className="mt-1 text-sm text-slate">
                 Live reservation and payout totals across your properties.
               </p>
             </div>
 
-            <dl className="grid grid-cols-2 gap-4 border-t border-edge pt-4">
+            <dl className="grid grid-cols-2 gap-5 border-t border-edge pt-5">
               {stats.map((stat) => (
                 <div key={stat.label}>
                   <dt className="text-xs font-semibold uppercase tracking-[0.06em] text-slate">
@@ -249,23 +247,14 @@ export function OwnerAccountClient({
               ))}
             </dl>
           </div>
-
-          <div className="flex flex-wrap gap-2 border-t border-edge pt-4">
-            <Button variant="secondary" size="sm" href={PAGE_ROUTES.LISTINGS}>
-              Manage listings
-            </Button>
-            <Button variant="secondary" size="sm" href={PAGE_ROUTES.OWNER_CUSTOMERS}>
-              View customer history
-            </Button>
-          </div>
         </Card>
       </div>
 
       <Card as="section" className="space-y-4">
         <div>
-          <h2 className="font-serif text-[26px] leading-8 text-ink">Payouts &amp; guest communications</h2>
+          <h2 className="font-serif text-[32px] leading-10 text-ink">Payouts &amp; guest communications</h2>
           <p className="mt-1 text-sm text-slate">
-            Guest charges and refunds are recorded per reservation and summarized in Customer history. Direct bank payout routing and custom alert rules are not yet enabled.
+            Guest charges and refunds are recorded per reservation and summarized in Customer history.
           </p>
         </div>
 

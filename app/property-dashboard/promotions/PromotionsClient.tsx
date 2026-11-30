@@ -677,9 +677,9 @@ export function PromotionsClient({
         {tab === "create" ? (
           <div className="space-y-5">
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start">
-              <Card as="section" className="space-y-4">
+              <Card as="section" className="space-y-4 [&_label]:font-normal">
                 <div>
-                  <h2 className="font-serif text-2xl text-ink">Compose announcement</h2>
+                  <h2 className="font-serif text-[32px] leading-10 text-ink">Compose announcement</h2>
                   <p className="mt-1 text-sm text-slate">
                     Delivered straight to past guests&apos; LikeHome message inbox.
                   </p>
@@ -699,7 +699,7 @@ export function PromotionsClient({
                 )}
 
                 <div className="space-y-2">
-                  <p id={categoryGroupId} className="text-base font-semibold leading-5 text-ink">
+                  <p id={categoryGroupId} className="text-base font-normal leading-5 text-ink">
                     Announcement type
                   </p>
                   <div role="group" aria-labelledby={categoryGroupId} className="flex flex-wrap gap-2">
@@ -754,7 +754,7 @@ export function PromotionsClient({
                         />
                       </div>
                     ) : (
-                      <div className="rounded-control border border-edge bg-paper p-3 text-sm text-slate">
+                      <div className="rounded-control border border-edge bg-surface p-3 text-sm text-slate">
                         <p className="font-semibold text-ink">No rooms listed on this property yet</p>
                         <p className="mt-1">
                           Add a room in My listings to highlight a room rate, or switch the announcement type to Hotel news.
@@ -879,12 +879,12 @@ export function PromotionsClient({
               <aside className="lg:sticky lg:top-5">
                 <Card className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="font-serif text-2xl text-ink">Guest inbox preview</h2>
+                    <h2 className="font-serif text-[32px] leading-10 text-ink">Guest inbox preview</h2>
                     <Tag tone="blue">{category}</Tag>
                   </div>
 
-                  <div className="rounded-lg border border-edge bg-paper p-4 space-y-3">
-                    <p className="text-xs font-semibold uppercase tracking-[0.06em] text-blue-dark">
+                  <div className="space-y-3 rounded-lg border border-edge bg-surface p-4">
+                    <p className="text-xs font-normal uppercase tracking-[0.06em] text-blue-dark">
                       From {selectedProperty?.name ?? "Your property"}
                     </p>
                     <p className="text-base font-semibold text-ink">
@@ -898,20 +898,20 @@ export function PromotionsClient({
 
                   {category !== "Hotel news" && selectedRoom && (
                     <div className="rounded-lg border border-edge bg-surface p-4">
-                      <p className="text-xs font-semibold uppercase tracking-[0.06em] text-slate">
+                      <p className="text-xs font-normal uppercase tracking-[0.06em] text-slate">
                         {selectedRoom.roomType}
                       </p>
-                      <p className="mt-1 font-serif text-3xl text-blue">
+                      <p className="mt-1 font-serif text-3xl text-ink">
                         {money(discountedRate)}{" "}
                         <span className="font-sans text-sm font-normal text-slate">/ night</span>
                       </p>
-                      <p className="mt-1 text-xs text-slate">
+                      <p className="mt-1 text-sm text-slate">
                         Standard rate {money(selectedRoom.nightlyRateDollars)} · {discountPercent}% off highlighted in message
                       </p>
                     </div>
                   )}
 
-                  <p className="text-xs leading-5 text-slate">
+                  <p className="text-sm leading-6 text-slate">
                     Room availability and nightly checkout pricing are verified live when a traveler books. Announcements do not hold rooms or override overlapping-booking rules.
                   </p>
                 </Card>
@@ -920,7 +920,7 @@ export function PromotionsClient({
 
             <Card as="section" className="space-y-4">
               <div>
-                <h2 className="font-serif text-xl text-ink">Review &amp; send</h2>
+                <h2 className="font-serif text-[32px] leading-10 text-ink">Review &amp; send</h2>
                 <p className="mt-1 text-sm text-slate">
                   {audienceCountLabel} · Only past guests of {selectedProperty?.name ?? "this property"} can be messaged.
                 </p>
@@ -951,7 +951,7 @@ export function PromotionsClient({
             <Card as="section" className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-edge pb-4">
                 <div>
-                  <h2 className="font-serif text-2xl text-ink">Saved drafts (this device)</h2>
+                  <h2 className="font-serif text-[32px] leading-10 text-ink">Saved drafts (this device)</h2>
                   <p className="mt-1 text-sm text-slate">
                     Drafts are stored in this browser for your owner account until you send or delete them.
                   </p>
@@ -1019,7 +1019,7 @@ export function PromotionsClient({
             <Card as="section" className="space-y-4">
               <div className="flex flex-wrap items-end justify-between gap-3 border-b border-edge pb-4">
                 <div>
-                  <h2 className="font-serif text-2xl text-ink">Sent announcements</h2>
+                  <h2 className="font-serif text-[32px] leading-10 text-ink">Sent announcements</h2>
                   <p className="mt-1 text-sm text-slate">
                     Messages delivered to past guests&apos; LikeHome inboxes for{" "}
                     {selectedProperty?.name ?? "your selected property"}.

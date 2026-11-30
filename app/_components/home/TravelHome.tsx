@@ -116,7 +116,12 @@ async function PointsOverview({ accountId }: { accountId: string }) {
   return (
     <Card href={PAGE_ROUTES.REWARDS} padding="none" className="flex flex-col p-5">
       <h3 className="text-sm font-semibold text-blue-dark">Your points</h3>
-      {value !== null && <p className="mt-2 text-[40px] font-bold leading-[48px] text-ink">{value}</p>}
+      {value !== null && (
+        <p className="mt-2 inline-flex max-w-full flex-wrap items-center gap-2 text-[40px] font-bold leading-[48px] text-ink">
+          <Image src="/rewards/leaf.png" alt="" width={32} height={40} className="h-10 w-8 shrink-0 object-contain" />
+          {value}
+        </p>
+      )}
       <p className="mt-2 text-sm leading-6 text-slate">{line}</p>
       <span className={`${sectionLinkClass} mt-auto pt-5 text-sm`}>See your rewards<ArrowIcon className={arrowSlideClass} /></span>
     </Card>

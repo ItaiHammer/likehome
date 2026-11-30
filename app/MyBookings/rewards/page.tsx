@@ -40,7 +40,7 @@ export default async function RewardsPage(props: PageProps<"/MyBookings/rewards"
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-12 sm:px-6 sm:py-16">
       {showSample && <SampleNotice>Sample rewards, shown only on your local dev server.</SampleNotice>}
 
-      <p className="text-sm font-semibold uppercase tracking-[0.08em] text-blue">Your rewards</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-blue">Your rewards</p>
       <h1 className="mt-2 text-balance font-serif text-[40px] leading-[48px] text-ink sm:text-[48px] sm:leading-[56px]">
         Make every stay more rewarding.
       </h1>

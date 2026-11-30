@@ -113,7 +113,7 @@ export function SectionHeading({
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div>
-        <Heading id={id} className="font-serif text-[40px] leading-[48px] text-ink">
+        <Heading id={id} className="font-serif text-[32px] leading-10 text-ink">
           {title}
         </Heading>
         {subtitle && <p className="mt-2 text-base text-slate">{subtitle}</p>}

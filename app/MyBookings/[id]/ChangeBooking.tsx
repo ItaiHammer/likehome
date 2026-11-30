@@ -308,7 +308,7 @@ export function ChangeBooking({
       <BookingPropertyHeading booking={booking} listingType={listingType} allowFavorite={!sample && Boolean(booking.hotelId)} />
       {listingDescription.trim() && (
         <section className="mt-10 rounded-2xl border border-edge bg-surface p-6 sm:p-8">
-          <h2 className="text-2xl font-semibold text-ink">About this property</h2>
+          <h2 className="font-serif text-[32px] leading-10 text-ink">About this property</h2>
           <p className="mt-3 whitespace-pre-line leading-7 text-slate">{listingDescription}</p>
         </section>
       )}
@@ -485,7 +485,7 @@ export function ChangeBooking({
       <IdealFor categories={listingGoodFor} className="mt-6" />
       {listingOffers.some((offer) => !offer.someRooms) && (
         <section className="mt-10 rounded-2xl border border-edge bg-surface p-6 sm:p-8">
-          <h2 className="text-2xl font-semibold text-ink">Amenities</h2>
+          <h2 className="font-serif text-[32px] leading-10 text-ink">Amenities</h2>
           <StayOffers offers={listingOffers.filter((offer) => !offer.someRooms)} goodFor={[]} />
           <p className="mt-4 text-right text-xs text-slate sm:whitespace-nowrap">
             All amenities listed here are available property-wide. Room-specific amenities appear with each room.
@@ -536,7 +536,7 @@ function ReadOnlyBooking({ booking, backHref, roomName, reason, photos, descript
       <BookingPropertyHeading booking={booking} listingType={listingType} allowFavorite={allowFavorite} />
       {description.trim() && (
         <section className="mt-10 rounded-2xl border border-edge bg-surface p-6 sm:p-8">
-          <h2 className="text-2xl font-semibold text-ink">About this property</h2>
+          <h2 className="font-serif text-[32px] leading-10 text-ink">About this property</h2>
           <p className="mt-3 whitespace-pre-line leading-7 text-slate">{description}</p>
         </section>
       )}
@@ -576,7 +576,7 @@ function ReadOnlyBooking({ booking, backHref, roomName, reason, photos, descript
       <IdealFor categories={goodFor} className="mt-6" />
       {offers.some((offer) => !offer.someRooms) && (
         <section className="mt-10 rounded-2xl border border-edge bg-surface p-6 sm:p-8">
-          <h2 className="text-2xl font-semibold text-ink">Amenities</h2>
+          <h2 className="font-serif text-[32px] leading-10 text-ink">Amenities</h2>
           <StayOffers offers={offers.filter((offer) => !offer.someRooms)} goodFor={[]} />
           <p className="mt-4 text-right text-xs text-slate sm:whitespace-nowrap">
             All amenities listed here are available property-wide. Room-specific amenities appear with each room.

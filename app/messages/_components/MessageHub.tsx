@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Pagination } from "@/app/_components/Pagination";
-import { filterChipClass } from "@/app/_components/ui";
+import { buttonClass } from "@/app/_components/ui";
 import { useCurrentMinute } from "@/app/_components/useCurrentMinute";
 import { PAGE_ROUTES } from "@/constants/routes";
 import { emptyText, hubHref, hubQuery, relativeTime, type HubView, type InboxMessage } from "@/lib/messages";
@@ -16,12 +16,26 @@ export function MessageHub({ rows, view, pages }: { rows: HubRow[]; view: HubVie
   return (
     <>
       <section aria-label="Your messages" className="mx-auto max-w-[900px] rounded-[10px] border-2 border-edge bg-surface">
-        <div className="flex justify-end border-b border-edge px-4 py-5 sm:px-14">
-          <Link href={hubHref({ unread: !view.unread, page: 1 })} className={filterChipClass(view.unread)}>
-            Unread only
-            <span className="sr-only">{view.unread ? ", on" : ", off"}</span>
-          </Link>
-        </div>
+        <nav aria-label="Message views" className="flex flex-wrap justify-end gap-2 border-b border-edge px-4 py-5 sm:px-8">
+          <div className="flex flex-wrap gap-2">
+            {([
+              { label: "All messages", unread: false },
+              { label: "Unread", unread: true },
+            ] as const).map((item) => {
+              const selected = view.unread === item.unread;
+              return (
+                <Link
+                  key={item.label}
+                  href={hubHref({ unread: item.unread, page: 1 })}
+                  aria-current={selected ? "page" : undefined}
+                  className={selected ? `${buttonClass("primary")} border border-blue` : buttonClass("secondary")}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
 
         {rows.length > 0 ? (
           <ul aria-label="Messages" className="px-2 py-4 sm:px-3 sm:pb-4 sm:pt-2">
@@ -56,7 +70,7 @@ export function MessageHub({ rows, view, pages }: { rows: HubRow[]; view: HubVie
         )}
       </section>
 
-      <Pagination size="sm" current={view.page} pages={pages} href={(page) => hubHref({ ...view, page })} label="Message pages" />
+      <Pagination current={view.page} pages={pages} href={(page) => hubHref({ ...view, page })} label="Message pages" />
     </>
   );
 }

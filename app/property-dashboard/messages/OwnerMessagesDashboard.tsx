@@ -1,4 +1,5 @@
 "use client";
+import {ClientPagination} from "@/app/_components/ClientPagination";
 
 import {useEffect, useMemo, useState, type FormEvent} from "react";
 import {
@@ -93,101 +94,6 @@ function shortTime(value: string, now: number) {
     if (days < 365) return `${Math.floor(days / 30)}mo`;
 
     return `${Math.floor(days / 365)}y`;
-}
-
-function pageItems(
-    current: number,
-    count: number
-): Array<number | "dots"> {
-    if (count <= 5) {
-        return Array.from(
-            {length: count},
-            (_, i) => i + 1
-        );
-    }
-
-    const numbers = [
-        ...new Set(
-            [1, current - 1, current, current + 1, count]
-                .filter((n) => n >= 1 && n <= count)
-        ),
-    ].sort((a, b) => a - b);
-
-    const result: Array<number | "dots"> = [];
-
-    numbers.forEach((n, i) => {
-        if (i > 0 && n - numbers[i - 1] > 1) {
-            result.push("dots");
-        }
-
-        result.push(n);
-    });
-
-    return result;
-}
-
-function Pagination({
-                        page,
-                        pages,
-                        onChange,
-                    }: {
-    page: number;
-    pages: number;
-    onChange: (page: number) => void;
-}) {
-    if (pages <= 1) return null;
-
-    return (
-        <nav
-            aria-label="Sent message pages"
-            className="flex flex-wrap items-center justify-center gap-1.5 border-t border-edge px-5 py-4 text-sm"
-        >
-            <button
-                type="button"
-                className={button}
-                disabled={page === 1}
-                onClick={() => onChange(page - 1)}
-            >
-                Previous
-            </button>
-
-            {pageItems(page, pages).map((item, index) =>
-                    item === "dots" ? (
-                        <span
-                            key={`dots-${index}`}
-                            aria-hidden="true"
-                            className="px-1 text-slate"
-                        >
-            …
-          </span>
-                    ) : (
-                        <button
-                            key={item}
-                            type="button"
-                            aria-label={`Page ${item}`}
-                            aria-current={item === page ? "page" : undefined}
-                            onClick={() => onChange(item)}
-                            className={`min-w-8 rounded-control px-2.5 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-blue ${
-                                item === page
-                                    ? "bg-blue text-on-blue"
-                                    : "text-ink hover:bg-blue/10"
-                            }`}
-                        >
-                            {item}
-                        </button>
-                    )
-            )}
-
-            <button
-                type="button"
-                className={button}
-                disabled={page === pages}
-                onClick={() => onChange(page + 1)}
-            >
-                Next
-            </button>
-        </nav>
-    );
 }
 
 // Extra fictional messages for pagination testing only.
@@ -795,7 +701,7 @@ export function OwnerMessagesDashboard({
 
             {properties.length === 0 ? (
                 <section className="rounded-lg border border-edge bg-surface p-5 sm:p-6">
-                    <h2 className="text-base font-semibold text-ink">
+                    <h2 className="font-serif text-2xl text-ink">
                         No properties yet
                     </h2>
 
@@ -889,7 +795,7 @@ export function OwnerMessagesDashboard({
 
                     {view === "compose" ? (
                         <section className={`${card} w-full p-5 sm:p-7`}>
-                            <h2 className="font-serif text-[30px] text-ink">
+                            <h2 className="font-serif text-[32px] leading-10 text-ink">
                                 Compose message
                             </h2>
 
@@ -1228,9 +1134,11 @@ export function OwnerMessagesDashboard({
                                 </div>
                             )}
 
-                            <Pagination
-                                page={safePage}
+                            <ClientPagination
+                                current={safePage}
                                 pages={pages}
+                                label="Sent message pages"
+                                className="mt-4 border-t border-edge px-5 py-4"
                                 onChange={(next) => {
                                     setPage(next);
                                     setSelectedMessageId(null);

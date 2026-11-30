@@ -171,7 +171,7 @@ export default async function MyBookingsPage({
           </SampleNotice>
         )}
 
-      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-blue">Your account</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-blue">{activeTab === "account" ? "Account settings" : "Your account"}</p>
       <h1 id="page-heading" className="mt-2 font-serif text-[44px] leading-[52px] text-ink sm:text-[56px] sm:leading-[64px]">
         {activeTab === "saved"
           ? "Saved hotels"

@@ -16,12 +16,13 @@ const isDark = () => document.documentElement.dataset.theme === "dark";
  * Plain icon button in the header, per the homepage design: the icon shows the theme that's on.
  * The inline script in layout.tsx applies the saved theme before first paint and
  * the sun/moon swap via `dark:` styles, so the icon is right from the first
- * frame; the hook only keeps aria-pressed in sync. While the switch settles,
+ * frame; the hook keeps the action label in sync. While the switch settles,
  * .theme-fading on <html> makes every color fade (see globals.css) for
  * --theme-fade.
  */
 export function ThemeToggle() {
   const dark = useSyncExternalStore(subscribe, isDark, () => false);
+  const actionLabel = dark ? "Switch to light mode" : "Switch to dark mode";
 
   function toggle() {
     const root = document.documentElement;
@@ -40,9 +41,8 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      aria-label="Dark mode"
-      aria-pressed={dark}
-      title={dark ? "Switch to light mode" : "Switch to dark mode"}
+      aria-label={actionLabel}
+      title={actionLabel}
       className={headerIconButtonClass}
     >
       {/* Sun (shown in light mode) */}
