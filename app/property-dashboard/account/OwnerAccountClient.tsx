@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Button, Card, Field, FormError } from "@/app/_components/ui";
 import { Toast, useToast } from "@/app/_components/Toast";
-import { SoonButton } from "@/app/MyBookings/_components/SoonButton";
 import { PAGE_ROUTES } from "@/constants/routes";
 import { initials } from "@/lib/bookings";
 import type { OwnerSummary } from "@/lib/hotel-customers";
@@ -263,15 +262,13 @@ export function OwnerAccountClient({
 
       <Card as="section" className="space-y-4">
         <div>
-          <h2 className="font-serif text-[26px] leading-8 text-ink">Payouts &amp; guest communications</h2>
+          <h2 className="font-serif text-[26px] leading-8 text-ink">Guest communications</h2>
           <p className="mt-1 text-sm text-slate">
-            Guest charges and refunds are recorded per reservation and summarized in Customer history. Direct bank payout routing and custom alert rules are not yet enabled.
+            Manage reservation messages and promotions.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 border-t border-edge pt-4">
-          <SoonButton variant="secondary">Payout settings</SoonButton>
-          <SoonButton variant="secondary">Notification rules</SoonButton>
           <Button variant="secondary" size="sm" href={PAGE_ROUTES.OWNER_MESSAGES}>
             Reservation messages
           </Button>
