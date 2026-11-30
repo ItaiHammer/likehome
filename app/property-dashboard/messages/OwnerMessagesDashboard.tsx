@@ -1,11 +1,7 @@
 "use client";
+import {ClientPagination} from "@/app/_components/ClientPagination";
 
 import {useEffect, useMemo, useState, type FormEvent} from "react";
-import {
-    previewProperties,
-    previewRecipientsByHotel,
-    previewSentMessages,
-} from "./mockOwnerMessages";
 import Link from "next/link";
 import {PropertyPicker} from "../_components/PropertyPicker";
 
@@ -95,150 +91,6 @@ function shortTime(value: string, now: number) {
     return `${Math.floor(days / 365)}y`;
 }
 
-function pageItems(
-    current: number,
-    count: number
-): Array<number | "dots"> {
-    if (count <= 5) {
-        return Array.from(
-            {length: count},
-            (_, i) => i + 1
-        );
-    }
-
-    const numbers = [
-        ...new Set(
-            [1, current - 1, current, current + 1, count]
-                .filter((n) => n >= 1 && n <= count)
-        ),
-    ].sort((a, b) => a - b);
-
-    const result: Array<number | "dots"> = [];
-
-    numbers.forEach((n, i) => {
-        if (i > 0 && n - numbers[i - 1] > 1) {
-            result.push("dots");
-        }
-
-        result.push(n);
-    });
-
-    return result;
-}
-
-function Pagination({
-                        page,
-                        pages,
-                        onChange,
-                    }: {
-    page: number;
-    pages: number;
-    onChange: (page: number) => void;
-}) {
-    if (pages <= 1) return null;
-
-    return (
-        <nav
-            aria-label="Sent message pages"
-            className="flex flex-wrap items-center justify-center gap-1.5 border-t border-edge px-5 py-4 text-sm"
-        >
-            <button
-                type="button"
-                className={button}
-                disabled={page === 1}
-                onClick={() => onChange(page - 1)}
-            >
-                Previous
-            </button>
-
-            {pageItems(page, pages).map((item, index) =>
-                    item === "dots" ? (
-                        <span
-                            key={`dots-${index}`}
-                            aria-hidden="true"
-                            className="px-1 text-slate"
-                        >
-            …
-          </span>
-                    ) : (
-                        <button
-                            key={item}
-                            type="button"
-                            aria-label={`Page ${item}`}
-                            aria-current={item === page ? "page" : undefined}
-                            onClick={() => onChange(item)}
-                            className={`min-w-8 rounded-control px-2.5 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-blue ${
-                                item === page
-                                    ? "bg-blue text-on-blue"
-                                    : "text-ink hover:bg-blue/10"
-                            }`}
-                        >
-                            {item}
-                        </button>
-                    )
-            )}
-
-            <button
-                type="button"
-                className={button}
-                disabled={page === pages}
-                onClick={() => onChange(page + 1)}
-            >
-                Next
-            </button>
-        </nav>
-    );
-}
-
-// Extra fictional messages for pagination testing only.
-function initialPreviewMessages(): Message[] {
-    const extra: Message[] = Array.from(
-        {length: 75},
-        (_, index) => {
-            const number = index + 1;
-            const harbor = index % 2 === 0;
-
-            const hotelId = harbor
-                ? "mock-harbor-house"
-                : "mock-pacific-terrace";
-
-            const hotelName = harbor
-                ? "Harbor House"
-                : "Pacific Terrace";
-
-            const recipientId = harbor
-                ? index % 4 === 0
-                    ? "mock-sarah"
-                    : "mock-daniel"
-                : "mock-maya";
-
-            const createdAt = new Date(
-                Date.UTC(2026, 9, 30 - index, 10)
-            ).toISOString();
-
-            return {
-                id: `mock-page-message-${number}`,
-                hotel_id: hotelId,
-                recipient_id: recipientId,
-                subject: `Sample message ${number}: Your stay at ${hotelName}`,
-                body:
-                    `This is a fictional message from ${hotelName}, created to test the inbox and pagination.\n\n` +
-                    "No message was sent to a real traveler.",
-                created_at: createdAt,
-                read_at:
-                    index % 3 === 0
-                        ? new Date(
-                            Date.UTC(2026, 9, 30 - index, 12)
-                        ).toISOString()
-                        : null,
-                hotels: {name: hotelName},
-            };
-        }
-    );
-
-    return [...previewSentMessages, ...extra];
-}
-
 async function getApi<T>(
     response: Response
 ): Promise<T> {
@@ -272,6 +124,11 @@ async function getApi<T>(
     return payload.data;
 }
 
+// No sample records are exposed in the final owner dashboard.
+const previewProperties: Hotel[] = [];
+const previewRecipientsByHotel: Record<string, HotelRecipient[]> = {};
+const previewSentMessages: Message[] = [];
+
 export function OwnerMessagesDashboard({
                                            hotels,
                                            initialView = "sent",
@@ -279,12 +136,11 @@ export function OwnerMessagesDashboard({
     hotels: Hotel[];
     initialView?: View;
 }) {
-    const [preview, setPreview] = useState(false);
+    const preview = false;
 
     const [now] = useState(() => Date.now());
 
-    const [previewSent, setPreviewSent] =
-        useState<Message[]>(initialPreviewMessages);
+    const [previewSent, setPreviewSent] = useState<Message[]>([]);
 
     const [sent, setSent] = useState<Message[]>([]);
 
@@ -757,45 +613,9 @@ export function OwnerMessagesDashboard({
 
     return (
         <div className="relative w-full min-w-0 space-y-5 font-sans">
-            {process.env.NODE_ENV === "development" && (
-                <div className="flex flex-wrap items-center gap-3">
-                    <button
-                        type="button"
-                        className={button}
-                        onClick={() => {
-                            const next = !preview;
-
-                            setPreview(next);
-                            setLoading(
-                                !next && hotels.length > 0
-                            );
-                            setError("");
-                            setToast(null);
-                            setSelectedHotelId("");
-                            setComposeHotelId("");
-                            setSelectedMessageId(null);
-                            setView("sent");
-                            setPage(1);
-                            setReadFilter("all");
-                            setSelectedRecipientKeys([]);
-                        }}
-                    >
-                        {preview
-                            ? "Return to live data"
-                            : "Preview sample data"}
-                    </button>
-
-                    {preview && (
-                        <span className="text-xs text-slate">
-              SAMPLE DATA — local preview only (not saved)
-            </span>
-                    )}
-                </div>
-            )}
-
             {properties.length === 0 ? (
                 <section className="rounded-lg border border-edge bg-surface p-5 sm:p-6">
-                    <h2 className="text-base font-semibold text-ink">
+                    <h2 className="font-serif text-2xl text-ink">
                         No properties yet
                     </h2>
 
@@ -889,7 +709,7 @@ export function OwnerMessagesDashboard({
 
                     {view === "compose" ? (
                         <section className={`${card} w-full p-5 sm:p-7`}>
-                            <h2 className="font-serif text-[30px] text-ink">
+                            <h2 className="font-serif text-[32px] leading-10 text-ink">
                                 Compose message
                             </h2>
 
@@ -1228,9 +1048,11 @@ export function OwnerMessagesDashboard({
                                 </div>
                             )}
 
-                            <Pagination
-                                page={safePage}
+                            <ClientPagination
+                                current={safePage}
                                 pages={pages}
+                                label="Sent message pages"
+                                className="mt-4 border-t border-edge px-5 py-4"
                                 onChange={(next) => {
                                     setPage(next);
                                     setSelectedMessageId(null);

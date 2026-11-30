@@ -39,10 +39,10 @@ export function RewardCarousel({ label, children }: { label: string; children: R
   }
 
   return (
-    <div role="group" aria-roledescription="carousel" aria-label={label}>
-      <ul ref={trackRef} onScroll={measure} className="relative flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">
+    <div role="group" aria-roledescription="carousel" aria-label={label} className="@container min-w-0">
+      <ul ref={trackRef} onScroll={measure} className="relative flex w-full min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">
         {Children.map(children, (child) => (
-          <li className="w-[180px] shrink-0 snap-start">{child}</li>
+          <li className="w-[min(100%,240px)] min-w-0 shrink-0 snap-start @[370px]:w-[calc((100%-12px)/2)] @[510px]:w-[calc((100%-24px)/3)]">{child}</li>
         ))}
       </ul>
       {!(view.atStart && view.atEnd) && (

@@ -51,7 +51,7 @@ const p0001 = { data: null, error: { code: 'P0001', message: 'already set' } }
 
 const oldEnv = process.env.NODE_ENV
 beforeEach(() => {
-  viewer = { role: 'unchosen', userId: 'user-1', devRole: null, realType: null }
+  viewer = { role: 'unchosen', userId: 'user-1', realType: null }
   saveResult = { data: 'personal', error: null }
   rereadResult = { data: null, error: null }
   for (const m of [setAccountType, getAccountType, cookieSet, revalidatePath, redirect]) m.mock.resetCalls()
@@ -68,27 +68,10 @@ describe('chooseAccountType', () => {
   })
 
   test('signed out goes to sign-in, coming back to the choice screen', async () => {
-    viewer = { role: 'signed-out', userId: null, devRole: null, realType: null }
+    viewer = { role: 'signed-out', userId: null, realType: null }
     const url = await redirectOf(chooseAccountType(null, form('personal', '/listings')))
     assert.equal(url, '/auth/login?next=' + encodeURIComponent('/account-type?next=%2Flistings'))
     assert.equal(setAccountType.mock.callCount(), 0)
-  })
-
-  test('with the dev override the choice goes in the cookie, never the database', async () => {
-    viewer = { ...viewer, devRole: 'unchosen' }
-    const url = await redirectOf(chooseAccountType(null, form('business', '/listings/new')))
-    // The stored type is still empty, so route access would bounce /listings/new back here
-    assert.equal(url, '/')
-    assert.equal(setAccountType.mock.callCount(), 0)
-    assert.equal(cookieSet.mock.calls[0].arguments[0], 'lh_dev_role')
-    assert.equal(cookieSet.mock.calls[0].arguments[1], 'business')
-    assert.deepEqual(revalidatePath.mock.calls[0].arguments, ['/', 'layout'])
-  })
-
-  test('with the dev override matching the stored type, next is followed', async () => {
-    viewer = { ...viewer, devRole: 'business', realType: 'business' }
-    const url = await redirectOf(chooseAccountType(null, form('business', '/listings/new')))
-    assert.equal(url, '/listings/new')
   })
 
   test('in production (no override from the viewer) it saves for real and writes no cookie', async () => {

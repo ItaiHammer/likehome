@@ -142,7 +142,7 @@ export function SearchResultCard({
         <div className="flex flex-1 flex-col p-5">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <Heading className="truncate text-lg font-semibold text-ink">
+              <Heading className="line-clamp-2 break-words text-lg font-semibold text-ink">
                 {stayDisplayName(stay.name || "LikeHome stay")}
               </Heading>
               <p className="mt-1 flex items-start gap-1.5 text-sm leading-5 text-slate">

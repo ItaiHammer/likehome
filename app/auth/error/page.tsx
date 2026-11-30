@@ -17,7 +17,7 @@ export default async function AuthError(props: PageProps<"/auth/error">) {
         <p className="text-sm font-semibold text-blue">Sign in</p>
         <h1 className="mt-3 font-serif text-[40px] leading-[48px] text-ink">We couldn&apos;t sign you in.</h1>
         <p className="mt-3 leading-7 text-slate">The sign-in was cancelled or didn&apos;t finish. Please try again.</p>
-        <div className="mt-8 flex flex-wrap gap-3">
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Button href={retry}>Try again</Button>
           <Button variant="secondary" href="/">
             Go to the home page

@@ -1,11 +1,9 @@
 'use server'
 
-import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { PAGE_ROUTES } from '@/constants/routes'
-import { afterChoicePath, choiceOutcome, choicePathFor, landingAfterChoice, parseAccountType, safeNext } from '@/lib/account/choice'
-import { DEV_ROLE_COOKIE } from '@/lib/account/dev-role'
+import { afterChoicePath, choiceOutcome, choicePathFor, parseAccountType, safeNext } from '@/lib/account/choice'
 import { getAccountType, setAccountType, type AccountType } from '@/utils/accounts'
 import { getViewer } from '@/utils/viewer'
 
@@ -22,14 +20,6 @@ export async function chooseAccountType(_prev: ChooseState, formData: FormData):
     redirect(`${PAGE_ROUTES.LOGIN}?next=${encodeURIComponent(choicePathFor(next))}`)
   }
   if (!type) return { message: 'Choose Personal or Business.' }
-
-  // devRole is only ever set in development (readDevRole), so this branch can't run in production
-  if (viewer.devRole) {
-    const cookieStore = await cookies()
-    cookieStore.set(DEV_ROLE_COOKIE, type, { path: '/', httpOnly: true, sameSite: 'lax' })
-    revalidatePath('/', 'layout')
-    redirect(landingAfterChoice(next, type, viewer))
-  }
 
   const { error } = await setAccountType(type)
   let storedType: AccountType | null = null

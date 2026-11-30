@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-const { createSavedHotelsStore, mergeLoaded, shownSaved, LEGACY_SAVED_KEY } = await import('../lib/saved-hotels.ts')
+const { createSavedHotelsStore, mergeLoaded, savedHotelActionLabel, shownSaved, LEGACY_SAVED_KEY } = await import('../lib/saved-hotels.ts')
 
 const A = '6f1c2b0e-3a4d-4e5f-8a9b-0c1d2e3f4a5b'
 const B = 'a0b1c2d3-e4f5-4a6b-8c7d-9e0f1a2b3c4d'
@@ -53,6 +53,13 @@ test('mergeLoaded lays toggles over the list in order, later maps winning', () =
   const pending = new Map([[C, false], [B, true]])
   assert.deepEqual([...mergeLoaded([A, B], done, pending)].sort(), [B].sort())
   assert.deepEqual([...mergeLoaded([A])].sort(), [A])
+})
+
+test('favorite action labels reflect signed-out, saved and unsaved states', () => {
+  assert.equal(savedHotelActionLabel('signed-out', false, 'Hotel A'), 'Sign in to save Hotel A')
+  assert.equal(savedHotelActionLabel('signed-in', false, 'Hotel A'), 'Save Hotel A')
+  assert.equal(savedHotelActionLabel('signed-in', true, 'Hotel A'), 'Remove Hotel A from saved hotels')
+  assert.equal(savedHotelActionLabel('loading', true, 'Hotel A'), 'Remove Hotel A from saved hotels')
 })
 
 test('shownSaved uses the server answer only until the store knows the hotel', () => {

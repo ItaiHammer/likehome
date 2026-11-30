@@ -46,7 +46,7 @@ export function RoomOptions({
             key={r.id}
             // Room options follow the sheet's field states: default, selected (focus look), disabled.
             // Keyboard focus always lands on the selected room, so it needs the outline on top.
-            className={`flex items-center gap-4 rounded-control border p-4 transition sm:gap-6 sm:px-5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-blue ${
+            className={`grid w-full min-w-0 max-w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-control border p-4 transition sm:grid-cols-[minmax(0,1fr)_auto_7rem] sm:gap-4 sm:px-5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-blue ${
               off
                 ? "cursor-not-allowed border-disabled bg-disabled"
                 : on
@@ -57,9 +57,9 @@ export function RoomOptions({
             }`}
           >
             <input type="radio" name="room" value={r.id} checked={on} disabled={off} onChange={() => onSelect(r.id)} className="sr-only" />
-            <div className="min-w-0 flex-1">
-              <p className={`text-base font-semibold leading-5 ${off ? "text-slate" : "text-ink"}`}>{displayRoomType(r.name)}</p>
-              <p className="mt-1 text-sm text-slate">
+            <div className="min-w-0 [overflow-wrap:anywhere]">
+              <p className={`break-words text-base font-semibold leading-5 ${off ? "text-slate" : "text-ink"}`}>{displayRoomType(r.name)}</p>
+              <p className="mt-1 break-words text-sm text-slate">
                 {/* Bed details and capacity stay on this line; room-specific amenities have their own tags below. */}
                 {(() => {
                   const bedDetails = r.bedSize
@@ -88,14 +88,14 @@ export function RoomOptions({
             </div>
             {/* A sold-out LiteAPI room has no live quote, and its stored price is only a sample */}
             {!(off && r.liteapiRoomId && !r.bookedForDates) && (
-              <div className="shrink-0 text-right">
+              <div className="min-w-0 text-right">
                 <p className={`text-base font-semibold ${off ? "text-slate line-through" : "text-ink"}`}>{money(r.nightly)}</p>
                 <p className="text-sm text-slate">per night</p>
               </div>
             )}
             <span
               aria-hidden
-              className={`hidden h-[46px] w-28 shrink-0 items-center justify-center rounded-control text-base font-semibold sm:inline-flex ${
+              className={`hidden h-[46px] w-28 shrink-0 items-center justify-center rounded-control text-base font-semibold sm:col-start-3 sm:inline-flex ${
                 off ? "border border-edge text-slate" : on ? "bg-blue text-on-blue" : "border border-edge bg-surface text-ink"
               }`}
             >

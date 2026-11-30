@@ -146,7 +146,12 @@ async function Points({ accountId }: { accountId: string }) {
   return (
     <Link href={PAGE_ROUTES.REWARDS} className={`${tintLink} flex flex-col p-5 sm:px-[22px]`}>
       <h3 className={cardLabel}>Your points</h3>
-      {value !== null && <p className="mt-1.5 font-bold text-[40px] leading-[44px] text-ink">{value}</p>}
+      {value !== null && (
+        <p className="mt-1.5 inline-flex max-w-full flex-wrap items-center gap-2 font-bold text-[40px] leading-[44px] text-ink">
+          <Image src="/rewards/leaf.png" alt="" width={32} height={40} className="h-10 w-8 shrink-0 object-contain" />
+          {value}
+        </p>
+      )}
       <p className="mt-1.5 text-[15px] leading-6 text-slate">{line}</p>
       <CardAction>See your rewards</CardAction>
     </Link>

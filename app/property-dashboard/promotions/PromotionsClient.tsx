@@ -31,20 +31,16 @@ import {
 } from "@/lib/promotions";
 import type { HotelRecipient, Message } from "@/types/messages";
 import { PropertyPicker } from "../_components/PropertyPicker";
-import {
-  SAMPLE_CUSTOMERS_BY_HOTEL,
-  SAMPLE_DRAFTS,
-  SAMPLE_PROMOTION_PROPERTIES,
-  SAMPLE_RECIPIENTS_BY_HOTEL,
-  SAMPLE_SENT_MESSAGES,
-} from "./mock-data";
 
 interface PromotionsClientProps {
   ownerId: string;
   initialProperties: PromotionPropertyOption[];
   listingsError: boolean;
-  isDevelopment: boolean;
 }
+
+const SAMPLE_PROMOTION_PROPERTIES: PromotionPropertyOption[] = [];
+const SAMPLE_RECIPIENTS_BY_HOTEL: Record<string, HotelRecipient[]> = {};
+const SAMPLE_CUSTOMERS_BY_HOTEL: Record<string, HotelCustomer[]> = {};
 
 const noSubscribe = () => () => {};
 const EMPTY_DRAFTS: PromotionDraft[] = [];
@@ -100,15 +96,14 @@ export function PromotionsClient({
   ownerId,
   initialProperties,
   listingsError,
-  isDevelopment,
 }: PromotionsClientProps) {
   const router = useRouter();
   const { toast, messageKey, show, dismiss } = useToast(4500);
 
-  const [preview, setPreview] = useState(false);
+  const preview = false;
   const [tab, setTab] = useState<"create" | "campaigns">("create");
-  const [sampleDrafts, setSampleDrafts] = useState<PromotionDraft[]>(SAMPLE_DRAFTS);
-  const [sampleSentMessages, setSampleSentMessages] = useState<Message[]>(SAMPLE_SENT_MESSAGES);
+  const [sampleDrafts, setSampleDrafts] = useState<PromotionDraft[]>([]);
+  const [sampleSentMessages, setSampleSentMessages] = useState<Message[]>([]);
 
   const [propertyId, setPropertyId] = useState(initialProperties[0]?.id ?? "");
   const [roomId, setRoomId] = useState(initialProperties[0]?.rooms[0]?.id ?? "");
@@ -310,41 +305,7 @@ export function PromotionsClient({
     setFieldErrors({});
   }
 
-  function togglePreview() {
-    const next = !preview;
-    setPreview(next);
-    setTab("create");
-    setFieldErrors({});
-    setEditingDraftId(null);
-    if (next) {
-      const first = SAMPLE_PROMOTION_PROPERTIES[0];
-      setPropertyId(first.id);
-      setRoomId(first.rooms[0]?.id ?? "");
-      setCategory("Room openings");
-      setAudience("all_guests");
-      setCampaignName("Coastal weekend openings");
-      setSubject("Coastal king rooms opened up at Harbor House");
-      setMessage(
-        "A few Coastal king rooms recently opened up in Monterey. Message us anytime if you would like to plan another weekend stay.",
-      );
-      setDiscountPercent(10);
-      setFirstEligibleNight("2026-12-06");
-      setLastEligibleNight("2026-12-09");
-    } else {
-      const first = initialProperties[0] ?? null;
-      setPropertyId(first?.id ?? "");
-      setRoomId(first?.rooms[0]?.id ?? "");
-      setCategory("Room openings");
-      setAudience("all_guests");
-      setCampaignName("");
-      setSubject("");
-      setMessage("");
-      setDiscountPercent(10);
-      setFirstEligibleNight("");
-      setLastEligibleNight("");
-      setReloadTick((n) => n + 1);
-    }
-  }
+
 
   function handlePropertyChange(nextId: string) {
     const nextProp = properties.find((p) => p.id === nextId) ?? null;
@@ -605,11 +566,6 @@ export function PromotionsClient({
   if (!preview && listingsError) {
     return (
       <div className="space-y-4 font-sans">
-        {isDevelopment && (
-          <Button variant="secondary" size="sm" onClick={togglePreview}>
-            Preview sample data
-          </Button>
-        )}
         <Card as="section" className="space-y-4">
           <div role="alert" className="space-y-1">
             <p className="text-base font-semibold text-ink">Couldn&apos;t load your properties</p>
@@ -628,11 +584,6 @@ export function PromotionsClient({
   if (!preview && initialProperties.length === 0) {
     return (
       <div className="space-y-4 font-sans">
-        {isDevelopment && (
-          <Button variant="secondary" size="sm" onClick={togglePreview}>
-            Preview sample data
-          </Button>
-        )}
         <Card as="section" className="space-y-4">
           <div>
             <h2 className="font-serif text-2xl text-ink">No properties yet</h2>
@@ -652,18 +603,6 @@ export function PromotionsClient({
 
   return (
     <div className="space-y-5 font-sans">
-      {isDevelopment && (
-        <div className="flex flex-wrap items-center gap-3">
-          <Button variant="secondary" size="sm" onClick={togglePreview}>
-            {preview ? "Return to live data" : "Preview sample data"}
-          </Button>
-          {preview && (
-            <span className="text-xs text-slate">
-              SAMPLE DATA — local preview only (not sent or saved)
-            </span>
-          )}
-        </div>
-      )}
 
       <Tabs
         label="Promotions sections"
@@ -677,9 +616,9 @@ export function PromotionsClient({
         {tab === "create" ? (
           <div className="space-y-5">
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start">
-              <Card as="section" className="space-y-4">
+              <Card as="section" className="space-y-4 [&_label]:font-normal">
                 <div>
-                  <h2 className="font-serif text-2xl text-ink">Compose announcement</h2>
+                  <h2 className="font-serif text-[32px] leading-10 text-ink">Compose announcement</h2>
                   <p className="mt-1 text-sm text-slate">
                     Delivered straight to past guests&apos; LikeHome message inbox.
                   </p>
@@ -699,7 +638,7 @@ export function PromotionsClient({
                 )}
 
                 <div className="space-y-2">
-                  <p id={categoryGroupId} className="text-base font-semibold leading-5 text-ink">
+                  <p id={categoryGroupId} className="text-base font-normal leading-5 text-ink">
                     Announcement type
                   </p>
                   <div role="group" aria-labelledby={categoryGroupId} className="flex flex-wrap gap-2">
@@ -754,7 +693,7 @@ export function PromotionsClient({
                         />
                       </div>
                     ) : (
-                      <div className="rounded-control border border-edge bg-paper p-3 text-sm text-slate">
+                      <div className="rounded-control border border-edge bg-surface p-3 text-sm text-slate">
                         <p className="font-semibold text-ink">No rooms listed on this property yet</p>
                         <p className="mt-1">
                           Add a room in My listings to highlight a room rate, or switch the announcement type to Hotel news.
@@ -879,12 +818,12 @@ export function PromotionsClient({
               <aside className="lg:sticky lg:top-5">
                 <Card className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="font-serif text-2xl text-ink">Guest inbox preview</h2>
+                    <h2 className="font-serif text-[32px] leading-10 text-ink">Guest inbox preview</h2>
                     <Tag tone="blue">{category}</Tag>
                   </div>
 
-                  <div className="rounded-lg border border-edge bg-paper p-4 space-y-3">
-                    <p className="text-xs font-semibold uppercase tracking-[0.06em] text-blue-dark">
+                  <div className="space-y-3 rounded-lg border border-edge bg-surface p-4">
+                    <p className="text-xs font-normal uppercase tracking-[0.06em] text-blue-dark">
                       From {selectedProperty?.name ?? "Your property"}
                     </p>
                     <p className="text-base font-semibold text-ink">
@@ -898,20 +837,20 @@ export function PromotionsClient({
 
                   {category !== "Hotel news" && selectedRoom && (
                     <div className="rounded-lg border border-edge bg-surface p-4">
-                      <p className="text-xs font-semibold uppercase tracking-[0.06em] text-slate">
+                      <p className="text-xs font-normal uppercase tracking-[0.06em] text-slate">
                         {selectedRoom.roomType}
                       </p>
-                      <p className="mt-1 font-serif text-3xl text-blue">
+                      <p className="mt-1 font-serif text-3xl text-ink">
                         {money(discountedRate)}{" "}
                         <span className="font-sans text-sm font-normal text-slate">/ night</span>
                       </p>
-                      <p className="mt-1 text-xs text-slate">
+                      <p className="mt-1 text-sm text-slate">
                         Standard rate {money(selectedRoom.nightlyRateDollars)} · {discountPercent}% off highlighted in message
                       </p>
                     </div>
                   )}
 
-                  <p className="text-xs leading-5 text-slate">
+                  <p className="text-sm leading-6 text-slate">
                     Room availability and nightly checkout pricing are verified live when a traveler books. Announcements do not hold rooms or override overlapping-booking rules.
                   </p>
                 </Card>
@@ -920,7 +859,7 @@ export function PromotionsClient({
 
             <Card as="section" className="space-y-4">
               <div>
-                <h2 className="font-serif text-xl text-ink">Review &amp; send</h2>
+                <h2 className="font-serif text-[32px] leading-10 text-ink">Review &amp; send</h2>
                 <p className="mt-1 text-sm text-slate">
                   {audienceCountLabel} · Only past guests of {selectedProperty?.name ?? "this property"} can be messaged.
                 </p>
@@ -951,7 +890,7 @@ export function PromotionsClient({
             <Card as="section" className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-edge pb-4">
                 <div>
-                  <h2 className="font-serif text-2xl text-ink">Saved drafts (this device)</h2>
+                  <h2 className="font-serif text-[32px] leading-10 text-ink">Saved drafts (this device)</h2>
                   <p className="mt-1 text-sm text-slate">
                     Drafts are stored in this browser for your owner account until you send or delete them.
                   </p>
@@ -1019,7 +958,7 @@ export function PromotionsClient({
             <Card as="section" className="space-y-4">
               <div className="flex flex-wrap items-end justify-between gap-3 border-b border-edge pb-4">
                 <div>
-                  <h2 className="font-serif text-2xl text-ink">Sent announcements</h2>
+                  <h2 className="font-serif text-[32px] leading-10 text-ink">Sent announcements</h2>
                   <p className="mt-1 text-sm text-slate">
                     Messages delivered to past guests&apos; LikeHome inboxes for{" "}
                     {selectedProperty?.name ?? "your selected property"}.

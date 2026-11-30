@@ -63,7 +63,7 @@ afterEach(() => {
   process.env.NODE_ENV = oldEnv
 })
 
-const SIGNED_OUT = { role: 'signed-out', userId: null, name: null, email: null, realType: null, readFailed: false, devRole: null }
+const SIGNED_OUT = { role: 'signed-out', userId: null, name: null, email: null, realType: null, readFailed: false }
 
 describe('getViewer', () => {
   test('a session error or a token without sub is signed out, with no account read', async () => {
@@ -76,7 +76,7 @@ describe('getViewer', () => {
 
   test('no type yet is unchosen, and the read is one select on the right row', async () => {
     assert.deepEqual(await getViewer(), {
-      role: 'unchosen', userId: 'user-1', name: 'Ada Lovelace', email: 'ada@example.com', realType: null, readFailed: false, devRole: null,
+      role: 'unchosen', userId: 'user-1', name: 'Ada Lovelace', email: 'ada@example.com', realType: null, readFailed: false,
     })
     assert.deepEqual(selects, [{ table: 'accounts', cols: 'account_type, full_name', col: 'id', id: 'user-1' }])
   })
@@ -118,35 +118,13 @@ describe('getViewer', () => {
     assert.equal((await getViewer()).email, null)
   })
 
-  test('in development the override is the role, the stored type is still read', async () => {
+  test('development cookies cannot override the stored role', async () => {
     process.env.NODE_ENV = 'development'
     cookieValue = 'business'
     rowResult = row('personal')
     const v = await getViewer()
-    assert.equal(v.role, 'business')
-    assert.equal(v.devRole, 'business')
-    assert.equal(v.realType, 'personal')
-    assert.equal(selects.length, 1)
-  })
-
-  test('in development the override holds even when the read fails', async () => {
-    process.env.NODE_ENV = 'development'
-    cookieValue = 'personal'
-    rowResult = { data: null, error: { message: 'down' } }
-    const v = await getViewer()
     assert.equal(v.role, 'personal')
-    assert.equal(v.realType, null)
-    assert.equal(v.readFailed, true)
+    assert.equal(v.realType, 'personal')
   })
 
-  for (const env of ['production', 'test']) {
-    test(`with NODE_ENV=${env} the cookie is ignored`, async () => {
-      process.env.NODE_ENV = env
-      cookieValue = 'business'
-      rowResult = row('personal')
-      const v = await getViewer()
-      assert.equal(v.role, 'personal')
-      assert.equal(v.devRole, null)
-    })
-  }
 })

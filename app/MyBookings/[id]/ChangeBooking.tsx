@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PAGE_ROUTES } from "@/constants/routes";
-import { bookingCode, changeBlocker, datesProblem, findOverlap, formatStayDates, money, overlapMessage, partyLabel, TOO_CLOSE_TO_CHANGE, type OtherStay } from "@/lib/bookings";
+import { bookingChangePaymentNote, bookingCode, changeBlocker, datesProblem, findOverlap, formatStayDates, money, overlapMessage, partyLabel, TOO_CLOSE_TO_CHANGE, type OtherStay } from "@/lib/bookings";
 import { calculateTotalPrice, MAX_NIGHTS, todayInTimeZone } from "@/utils/reservation-logic";
 import { browserTimeZone, formatDate, nightsBetween, todayISO } from "../../_components/dates";
 import { isMotionReduced } from "../../_components/motion";
@@ -36,6 +36,7 @@ export type BookingToChange = {
   children: number;
   roomId: string;
   total: number;
+  hasInsurance?: boolean;
   /** Why the booking can't be changed, or null when it can */
   blocker: string | null;
   livePrices: boolean;
@@ -49,12 +50,11 @@ const noSubscribe = () => () => {};
 const nightsLabel = (n: number) => `${n} ${n === 1 ? "night" : "nights"}`;
 
 // Change the dates, room or guests of a booking through PATCH /api/reservations/[id].
-// The API reprices the stay (nights × nightly price); no difference is charged or refunded yet.
+// The API reprices the stay and records payment adjustments according to insurance status.
 export function ChangeBooking({
   booking,
   rooms: listedRooms,
   otherStays,
-  sample = false,
   hotelId,
   bookedWindow,
   listingPhotos = [],
@@ -68,8 +68,6 @@ export function ChangeBooking({
   rooms: Room[];
   /** The guest's bookings at other hotels, which the new dates can't overlap */
   otherStays: OtherStay[];
-  /** Dev-only sample booking: changes are shown, never saved */
-  sample?: boolean;
   /** For looking up booked nights after the page's ~400-day window */
   hotelId?: string;
   bookedWindow?: BookedWindow;
@@ -108,7 +106,6 @@ export function ChangeBooking({
   const [addedRooms, setAddedRooms] = useState<Room[]>([]);
   const [pricingOff, setPricingOff] = useState(false);
   const request = useRef<AbortController | null>(null);
-  const sampleTimer = useRef<number | undefined>(undefined);
   const cardRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const lastDone = useRef(done);
@@ -133,7 +130,7 @@ export function ChangeBooking({
   // Rooms other guests hold on the new dates show as unavailable (audit retest). Dates after the
   // page's ~400-day lookup are looked up for their exact nights. Those and a live quote's rooms both
   // count this booking's own nights again, so they come off every time.
-  const { rows: extraNights, lookingUp } = useBookedNightsLookup(hotelId ?? "", bookedWindow, checkIn, checkOut, !!hotelId && !sample);
+  const { rows: extraNights, lookingUp } = useBookedNightsLookup(hotelId ?? "", bookedWindow, checkIn, checkOut, !!hotelId);
   const known = mergeBookedNights(priced, extraNights);
   const mine = withoutStay(known, booking.roomId, booking.checkIn, booking.checkOut);
   const rooms = markBookedRooms(mine, checkIn, checkOut);
@@ -150,7 +147,7 @@ export function ChangeBooking({
   const total = room ? priceFor(room) : 0;
   const difference = Math.round((total - current.total) * 100) / 100;
   const maxGuests = Math.max(1, ...rooms.map((r) => r.sleeps));
-  const backHref = sample ? `${PAGE_ROUTES.MY_BOOKINGS}?sample` : PAGE_ROUTES.MY_BOOKINGS;
+  const backHref = PAGE_ROUTES.MY_BOOKINGS;
 
   // Moving between the form and the saved view: bring the card into view and focus its heading
   useEffect(() => {
@@ -163,7 +160,6 @@ export function ChangeBooking({
   useEffect(
     () => () => {
       request.current?.abort();
-      window.clearTimeout(sampleTimer.current);
     },
     [],
   );
@@ -209,7 +205,7 @@ export function ChangeBooking({
         offers={listingOffers}
         goodFor={listingGoodFor}
         rooms={listedRooms}
-        allowFavorite={!sample && Boolean(booking.hotelId)}
+        allowFavorite={Boolean(booking.hotelId)}
       />
     );
   }
@@ -252,12 +248,6 @@ export function ChangeBooking({
     setDatesOpen(false);
     setSaving(true);
     const next = { checkIn, checkOut, guests, children, roomId, total };
-
-    if (sample) {
-      window.clearTimeout(sampleTimer.current);
-      sampleTimer.current = window.setTimeout(() => finish(next), 700);
-      return;
-    }
 
     request.current?.abort();
     const controller = new AbortController();
@@ -304,10 +294,10 @@ export function ChangeBooking({
     <>
       <BookingIntro booking={booking} backHref={backHref} />
       <PhotoGallery stayName={booking.hotelName} photos={listingPhotos.length ? listingPhotos : booking.photoUrl ? [booking.photoUrl] : []} />
-      <BookingPropertyHeading booking={booking} listingType={listingType} allowFavorite={!sample && Boolean(booking.hotelId)} />
+      <BookingPropertyHeading booking={booking} listingType={listingType} allowFavorite={Boolean(booking.hotelId)} />
       {listingDescription.trim() && (
         <section className="mt-10 rounded-2xl border border-edge bg-surface p-6 sm:p-8">
-          <h2 className="text-2xl font-semibold text-ink">About this property</h2>
+          <h2 className="font-serif text-[32px] leading-10 text-ink">About this property</h2>
           <p className="mt-3 whitespace-pre-line leading-7 text-slate">{listingDescription}</p>
         </section>
       )}
@@ -356,6 +346,7 @@ export function ChangeBooking({
                   <p>
                     {currentRoom.name} · {partyLabel(current.guests, current.children)} · {money(current.total)}
                   </p>
+                  {booking.hasInsurance && <p className="mt-1 font-medium text-blue-dark">Cancellation insurance included</p>}
                 </div>
               </div>
 
@@ -446,23 +437,17 @@ export function ChangeBooking({
                 )}
               </button>
               <p className="text-center text-sm text-slate">
-                {!changed ? "Change your dates, room or guests, then save." : difference !== 0 ? "Price changes aren’t charged or refunded yet." : "Your price stays the same."}
+                {bookingChangePaymentNote({ changed, difference, hasInsurance: booking.hasInsurance === true })}
               </p>
             </div>
           ) : (
             <div className="space-y-5">
               <div>
                 <h2 ref={headingRef} tabIndex={-1} className="text-[32px] font-bold leading-10 text-ink outline-none">
-                  {sample ? "That was a sample booking." : "Your booking is updated."}
+                  Your booking is updated.
                 </h2>
                 <p className="mt-2 text-base text-slate">
-                  {sample ? (
-                    "Nothing was saved. Sign in to change your real bookings."
-                  ) : (
-                    <>
-                      Booking <span className="font-semibold text-ink">{bookingCode(booking.id)}</span> now has these details.
-                    </>
-                  )}
+                  Booking <span className="font-semibold text-ink">{bookingCode(booking.id)}</span> now has these details.
                 </p>
               </div>
               <StayDetails roomName={displayRoomName(room.name)} stay={current} />
@@ -483,7 +468,7 @@ export function ChangeBooking({
       <IdealFor categories={listingGoodFor} className="mt-6" />
       {listingOffers.some((offer) => !offer.someRooms) && (
         <section className="mt-10 rounded-2xl border border-edge bg-surface p-6 sm:p-8">
-          <h2 className="text-2xl font-semibold text-ink">Amenities</h2>
+          <h2 className="font-serif text-[32px] leading-10 text-ink">Amenities</h2>
           <StayOffers offers={listingOffers.filter((offer) => !offer.someRooms)} goodFor={[]} />
           <p className="mt-4 text-right text-xs text-slate sm:whitespace-nowrap">
             All amenities listed here are available property-wide. Room-specific amenities appear with each room.
@@ -534,7 +519,7 @@ function ReadOnlyBooking({ booking, backHref, roomName, reason, photos, descript
       <BookingPropertyHeading booking={booking} listingType={listingType} allowFavorite={allowFavorite} />
       {description.trim() && (
         <section className="mt-10 rounded-2xl border border-edge bg-surface p-6 sm:p-8">
-          <h2 className="text-2xl font-semibold text-ink">About this property</h2>
+          <h2 className="font-serif text-[32px] leading-10 text-ink">About this property</h2>
           <p className="mt-3 whitespace-pre-line leading-7 text-slate">{description}</p>
         </section>
       )}
@@ -574,7 +559,7 @@ function ReadOnlyBooking({ booking, backHref, roomName, reason, photos, descript
       <IdealFor categories={goodFor} className="mt-6" />
       {offers.some((offer) => !offer.someRooms) && (
         <section className="mt-10 rounded-2xl border border-edge bg-surface p-6 sm:p-8">
-          <h2 className="text-2xl font-semibold text-ink">Amenities</h2>
+          <h2 className="font-serif text-[32px] leading-10 text-ink">Amenities</h2>
           <StayOffers offers={offers.filter((offer) => !offer.someRooms)} goodFor={[]} />
           <p className="mt-4 text-right text-xs text-slate sm:whitespace-nowrap">
             All amenities listed here are available property-wide. Room-specific amenities appear with each room.

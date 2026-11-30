@@ -14,6 +14,8 @@ export type Booking = {
   city: string | null
   photoUrl: string | null
   roomType: string | null
+  /** Cancellation insurance purchased with this reservation; absent in older sample data. */
+  hasInsurance?: boolean
   /** The hotel is gone or hidden from search, so the stay can't be booked again */
   unlisted?: boolean
 }
@@ -133,6 +135,22 @@ export function datesProblem(checkIn: string, checkOut: string, today: string): 
   if (nights > MAX_NIGHTS) return `Stays can be up to ${MAX_NIGHTS} nights.`
   if (checkIn < today) return 'That check-in date is too soon. Pick a later date.'
   return null
+}
+
+/** Describe the edit_reservation payment behavior without suggesting that refunds go back to a card. */
+export function bookingChangePaymentNote({ changed, difference, hasInsurance, sample = false }: {
+  changed: boolean
+  difference: number
+  hasInsurance: boolean
+  sample?: boolean
+}): string {
+  if (!changed) return 'Change your dates, room or guests, then save.'
+  if (sample) return 'This is a sample booking. No payment or points will change.'
+  if (difference > 0) return 'If you save, the additional amount will be charged to the payment method on this booking.'
+  if (difference < 0) return hasInsurance
+    ? 'If you save, the difference will be credited as reward points (not returned to your card).'
+    : 'This booking isn’t insured, so a lower total won’t generate a refund.'
+  return 'Your price stays the same.'
 }
 
 export const TOO_CLOSE_TO_CHANGE = 'It’s too close to check-in to change this booking online.'

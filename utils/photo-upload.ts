@@ -1,7 +1,7 @@
 // Listing photo upload, run in the browser (audit F3).
 // - A file from the computer goes to the public "listing-photos" Storage bucket, in the signed-in
 //   owner's own folder, and the photo keeps its public URL (supabase/migrations/20261026_f3_listing_photos_bucket.sql).
-// - A sample photo (a URL from mocks/sample-photos.ts) is already hosted, so it keeps its own URL.
+// - An existing hosted photo URL remains unchanged; uploaded files use the photo storage flow.
 import { createClient } from "@/utils/supabase/client";
 import { PHOTO_EXTENSION, photoProblem } from "@/lib/listing-photos";
 

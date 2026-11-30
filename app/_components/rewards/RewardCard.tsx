@@ -22,9 +22,9 @@ export function RewardCard({ reward, points, value, balance, applied = false, un
   const tone = applied ? "border-blue bg-blue/5 ring-2 ring-inset ring-blue" : locked ? "border-edge bg-disabled" : "border-edge bg-surface";
 
   return (
-    <article aria-label={reward.title} className={`flex min-h-[255px] w-full flex-col rounded-lg border p-3 ${tone}`}>
+    <article aria-label={reward.title} className={`flex min-h-[210px] w-full min-w-0 flex-col rounded-lg border p-2.5 ${tone}`}>
       <p className={`text-xs font-semibold uppercase ${locked ? "text-slate" : "text-blue-dark"}`}>{reward.category}</p>
-      <div className="mt-6 px-3">
+      <div className="mt-4 min-w-0 px-1">
         <h3 className="min-h-10 text-base font-semibold leading-5 text-ink">{reward.title}</h3>
         {points > 0 ? (
           <>
@@ -47,7 +47,7 @@ export function RewardCard({ reward, points, value, balance, applied = false, un
         {unavailable && !applied ? (
           <p className="inline-flex h-[30px] items-center rounded-control bg-disabled px-3 text-xs font-semibold text-slate">{unavailable}</p>
         ) : locked ? (
-          <p className="whitespace-nowrap text-xs font-semibold text-slate">{pointsNumber(missing)} more pts needed</p>
+          <p className="min-w-0 text-center text-xs font-semibold leading-4 text-slate">{pointsNumber(missing)} more pts needed</p>
         ) : (
           // One button for both states, so focus stays on it when Apply turns into Remove
           (!applied || onRemove) && (

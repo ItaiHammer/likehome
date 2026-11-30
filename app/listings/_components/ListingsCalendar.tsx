@@ -4,28 +4,22 @@ import { Card } from "@/app/_components/ui";
 import { calendarProperties, calendarStayParam, calendarStays } from "@/lib/owner-calendar";
 import type { Listing } from "@/types/listing";
 import { BookingCalendar } from "./BookingCalendar";
-import { SampleListingsCalendar } from "./SampleListingsCalendar";
 
 const frame = "px-5 py-5 sm:px-[26px] sm:py-6";
 
-// My Listings calendar. Sample mode uses the same fictional reservations as sample customer history.
+// My Listings calendar reads the owner's actual reservations.
 export async function ListingsCalendar({
   listings,
   today,
   date,
   stay,
-  sample,
 }: {
   listings: Listing[];
   today: string;
   date: string;
   /** The ?stay= value, used only when it names a reservation listed on `date` */
   stay?: string;
-  sample: boolean;
 }) {
-  if (sample) {
-    return <SampleListingsCalendar listings={listings} today={today} date={date} stay={stay} />;
-  }
   const history = await loadOwnerHistory();
   if (!history) {
     return (

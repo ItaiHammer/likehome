@@ -15,9 +15,6 @@ import { getPointsEarnedOnBooking, getPointsUsedOnBooking } from "@/utils/reward
 import { getAmountPaid } from "@/utils/transactions";
 import { getHotelStay } from "../../../reserve/[slug]/hotelStay";
 import { HotelPhoto } from "../../_components/HotelPhoto";
-import { SampleNotice } from "../../_components/SampleNotice";
-import { getSampleBooking } from "../../sampleBookings";
-import { SAMPLE_BALANCE } from "../../rewards/sampleRewards";
 import { loadReservation, toBooking } from "../booking";
 
 export const metadata: Metadata = { title: "Booking confirmed — LikeHome" };
@@ -43,7 +40,7 @@ async function loadConfirmation(id: string, today: string) {
     : { used: pointsUsed.data, earned: pointsEarned.data, balance: points.balance };
   // payments.card_number holds only the last 4 digits; there's no card brand column
   const last4 = (payments.data?.[0]?.card_number as string | undefined) ?? null;
-  // What was charged, which a later change to the booking doesn't alter (changes aren't charged yet).
+  // What has been charged so far, including the separate insurance premium when purchased.
   // $0 is a real amount when points covered the whole stay.
   const pointsSpent = pointsUsed.error ? 0 : pointsUsed.data;
   const charged = amountPaid.data;
@@ -56,36 +53,17 @@ export default async function BookingConfirmedPage(props: PageProps<"/MyBookings
   const { id } = await props.params;
   // The guest's today (from their time zone cookie), not UTC's
   const today = await guestToday();
-  // Dev only, like /MyBookings?sample
-  const { sample, points: shownParam } = await props.searchParams;
-  const showSample = process.env.NODE_ENV === "development" && sample !== undefined;
-  const sampleData = showSample ? getSampleBooking(id, today) : null;
-  const data = showSample
-    ? sampleData && {
-        booking: sampleData.booking,
-        roomName: sampleData.rooms.find((r) => r.id === sampleData.booking.roomId)?.name ?? null,
-        last4: "4242",
-        paid: Math.max(0, sampleData.booking.total - pointsToDollars(26850)),
-        rewards: {
-          used: 26850,
-          earned: sampleData.booking.checkOut < today
-            ? Math.floor(Math.max(0, sampleData.booking.total - pointsToDollars(26850)))
-            : 0,
-          balance: SAMPLE_BALANCE,
-        },
-      }
-    : await loadConfirmation(id, today);
+  const { points: shownParam } = await props.searchParams;
+  const data = await loadConfirmation(id, today);
   if (!data) notFound();
 
   const { booking, roomName, last4, paid, rewards } = data;
   const nights = countNights(booking.checkIn, booking.checkOut);
-  const bookingHref = `${PAGE_ROUTES.MY_BOOKINGS}/${booking.id}${showSample ? "?sample" : ""}`;
-  const listHref = showSample ? `${PAGE_ROUTES.MY_BOOKINGS}?sample` : PAGE_ROUTES.MY_BOOKINGS;
+  const bookingHref = `${PAGE_ROUTES.MY_BOOKINGS}/${booking.id}`;
+  const listHref = PAGE_ROUTES.MY_BOOKINGS;
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
-      {showSample && <SampleNotice>A sample booking, shown only on your local dev server.</SampleNotice>}
-
       <Card padding="none" className="p-6 text-center sm:p-8">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-blue/10 text-blue-dark">
           <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -124,6 +102,7 @@ export default async function BookingConfirmedPage(props: PageProps<"/MyBookings
               <Detail label="Dates" value={formatStayDates(booking.checkIn, booking.checkOut)} />
               <Detail label="Nights" value={`${nights} ${nights === 1 ? "night" : "nights"}`} />
               <Detail label="Guests" value={`${booking.guests} ${booking.guests === 1 ? "guest" : "guests"}`} />
+              {booking.hasInsurance && <Detail label="Cancellation insurance" value="Included" />}
             </dl>
           </div>
         </div>
@@ -160,7 +139,7 @@ export default async function BookingConfirmedPage(props: PageProps<"/MyBookings
           balance={rewards.balance}
           shortfall={pointsShortfall(shownPointsParam(shownParam), rewards.used)}
           paid={paid}
-          href={`${PAGE_ROUTES.REWARDS}${showSample ? "?sample" : ""}`}
+          href={PAGE_ROUTES.REWARDS}
         />
       )}
 

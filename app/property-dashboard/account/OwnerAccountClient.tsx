@@ -8,7 +8,6 @@ import { initials } from "@/lib/bookings";
 import type { OwnerSummary } from "@/lib/hotel-customers";
 import { buildOwnerPortfolioStats, MAX_OWNER_NAME, validateOwnerName } from "@/lib/owner-account";
 import { updateOwnerProfile } from "./actions";
-import { SAMPLE_OWNER_ACCOUNT } from "./mock-data";
 
 interface OwnerAccountClientProps {
   initialFullName: string;
@@ -16,7 +15,6 @@ interface OwnerAccountClientProps {
   listingsCount: number;
   summary: OwnerSummary | null;
   loadFailed: boolean;
-  isDevelopment: boolean;
 }
 
 export function OwnerAccountClient({
@@ -25,11 +23,8 @@ export function OwnerAccountClient({
   listingsCount,
   summary,
   loadFailed,
-  isDevelopment,
 }: OwnerAccountClientProps) {
-  const [preview, setPreview] = useState(false);
   const [fullName, setFullName] = useState(initialFullName);
-  const [previewName, setPreviewName] = useState(SAMPLE_OWNER_ACCOUNT.fullName);
   const [isEditingName, setIsEditingName] = useState(false);
   const [draftName, setDraftName] = useState(initialFullName);
   const [nameError, setNameError] = useState("");
@@ -37,20 +32,11 @@ export function OwnerAccountClient({
   const [saving, setSaving] = useState(false);
   const { toast, messageKey, show, dismiss } = useToast(4500);
 
-  const activeName = preview ? previewName : fullName;
-  const activeEmail = preview ? SAMPLE_OWNER_ACCOUNT.email : email;
-  const activeListingsCount = preview ? SAMPLE_OWNER_ACCOUNT.listingsCount : listingsCount;
-  const activeSummary = preview ? SAMPLE_OWNER_ACCOUNT.summary : summary;
+  const activeName = fullName;
+  const activeEmail = email;
+  const activeListingsCount = listingsCount;
+  const activeSummary = summary;
   const stats = buildOwnerPortfolioStats(activeListingsCount, activeSummary);
-
-  function togglePreview() {
-    const next = !preview;
-    setPreview(next);
-    setIsEditingName(false);
-    setNameError("");
-    setSignedOut(false);
-    setDraftName(next ? SAMPLE_OWNER_ACCOUNT.fullName : fullName);
-  }
 
   function startEdit() {
     setDraftName(activeName);
@@ -73,18 +59,6 @@ export function OwnerAccountClient({
     const valid = validateOwnerName(draftName);
     if (!valid.ok) {
       setNameError(valid.error);
-      return;
-    }
-
-    if (preview) {
-      setPreviewName(valid.fullName);
-      setDraftName(valid.fullName);
-      setNameError("");
-      setIsEditingName(false);
-      show({
-        title: "Sample preview updated",
-        body: "Changes in sample mode are local only and not saved.",
-      });
       return;
     }
 
@@ -120,20 +94,7 @@ export function OwnerAccountClient({
 
   return (
     <div className="space-y-5 font-sans">
-      {isDevelopment && (
-        <div className="flex flex-wrap items-center gap-3">
-          <Button variant="secondary" size="sm" onClick={togglePreview}>
-            {preview ? "Return to live data" : "Preview sample data"}
-          </Button>
-          {preview && (
-            <span className="text-xs text-slate">
-              SAMPLE DATA — local preview only (not saved)
-            </span>
-          )}
-        </div>
-      )}
-
-      {!preview && loadFailed && (
+      {loadFailed && (
         <p
           role="alert"
           className="rounded-lg border border-danger/40 bg-surface px-4 py-3 text-sm text-danger"
@@ -142,12 +103,11 @@ export function OwnerAccountClient({
         </p>
       )}
 
-      <div className="grid gap-5 md:grid-cols-2">
-        <Card as="section" className="flex flex-col justify-between gap-5">
+      <div className="grid items-stretch gap-5 md:grid-cols-2">
+        <Card as="section" padding="none" className="flex h-full flex-col justify-between gap-4 p-5 lg:p-6">
           <div className="space-y-4">
             <div>
-              <h2 className="font-serif text-[26px] leading-8 text-ink">Account details</h2>
-              <p className="mt-1 text-sm text-slate">
+              <h2 className="font-serif text-[32px] leading-10 text-ink">Account details</h2>              <p className="mt-1 text-sm text-slate">
                 Your owner profile and connected sign-in information.
               </p>
             </div>
@@ -155,7 +115,7 @@ export function OwnerAccountClient({
             <div className="flex items-center gap-3.5">
               <span
                 aria-hidden="true"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-edge bg-paper text-sm font-semibold text-blue-dark"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#3d66a6] text-sm font-semibold text-white"
               >
                 {initials(activeName || null, activeEmail)}
               </span>
@@ -227,16 +187,15 @@ export function OwnerAccountClient({
           </div>
         </Card>
 
-        <Card as="section" className="flex flex-col justify-between gap-5">
-          <div className="space-y-4">
+        <Card as="section" padding="none" className="flex h-full flex-col gap-5 p-5 lg:p-6">
+          <div className="space-y-5">
             <div>
-              <h2 className="font-serif text-[26px] leading-8 text-ink">Portfolio overview</h2>
-              <p className="mt-1 text-sm text-slate">
+              <h2 className="font-serif text-[32px] leading-10 text-ink">Portfolio overview</h2>              <p className="mt-1 text-sm text-slate">
                 Live reservation and payout totals across your properties.
               </p>
             </div>
 
-            <dl className="grid grid-cols-2 gap-4 border-t border-edge pt-4">
+            <dl className="grid grid-cols-2 gap-5 border-t border-edge pt-5">
               {stats.map((stat) => (
                 <div key={stat.label}>
                   <dt className="text-xs font-semibold uppercase tracking-[0.06em] text-slate">
@@ -248,21 +207,14 @@ export function OwnerAccountClient({
               ))}
             </dl>
           </div>
-
-          <div className="flex flex-wrap gap-2 border-t border-edge pt-4">
-            <Button variant="secondary" size="sm" href={PAGE_ROUTES.LISTINGS}>
-              Manage listings
-            </Button>
-            <Button variant="secondary" size="sm" href={PAGE_ROUTES.OWNER_CUSTOMERS}>
-              View customer history
-            </Button>
-          </div>
         </Card>
       </div>
 
       <Card as="section" className="space-y-4">
         <div>
-          <h2 className="font-serif text-[26px] leading-8 text-ink">Guest communications</h2>
+          <h2 className="font-serif text-[32px] leading-10 text-ink">
+            Guest communications
+          </h2>
           <p className="mt-1 text-sm text-slate">
             Manage reservation messages and promotions.
           </p>

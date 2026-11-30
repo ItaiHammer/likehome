@@ -36,7 +36,6 @@ import { PhotosPanel } from "./PhotosPanel";
 import { RoomsPanel } from "./RoomsPanel";
 import { useLeaveGuard } from "./useLeaveGuard";
 import { usePhotoUploads } from "./usePhotoUploads";
-import { saveSampleListing } from "./sample-listings";
 
 const arrowLink = "inline-flex items-center gap-2 text-sm font-semibold text-blue hover:text-blue-dark";
 const backArrow = (
@@ -49,16 +48,13 @@ export function PropertyEditor({
   listing,
   initialTab,
   initialPreview = false,
-  sampleMode = false,
 }: {
   listing?: Listing;
   initialTab: EditorTab;
   initialPreview?: boolean;
-  sampleMode?: boolean;
   showCreatedToast?: boolean; // Legacy edit-page prop; creation now redirects to My Listings.
 }) {
   const isNew = !listing;
-  const isSample = sampleMode && process.env.NODE_ENV === "development";
 
   const [state, dispatch] = useReducer(editorReducer, { listing, tab: initialTab }, initEditorState);
   const [isSaving, startSaving] = useTransition();
@@ -85,7 +81,7 @@ export function PropertyEditor({
   const cover = state.draft.photos[0];
 
   const editorUrl = (tab: EditorTab, preview = false) =>
-    `?tab=${tab}${isSample ? "&sample=1" : ""}${preview ? "&preview=1" : ""}`;
+    `?tab=${tab}${preview ? "&preview=1" : ""}`;
 
   const guard = useLeaveGuard(unsaved, (attempt) =>
     setConfirm({
@@ -116,20 +112,20 @@ export function PropertyEditor({
 
   function startSafePhotoUploads(items: { source: File | string; caption: string }[]) {
     // Existing properties retain their original upload behavior.
-    if (!isNew && !isSample) {
+    if (!isNew) {
       uploads.start(items);
       return;
     }
 
     for (const item of items) {
       if (typeof item.source === "string") {
-        // Bundled sample-photo URLs require no backend write.
+        // Existing URL-based photos do not require another upload.
         dispatch({
           type: "addPhoto",
           photo: { id: crypto.randomUUID(), url: item.source, caption: item.caption },
         });
       } else {
-        // New listings (including sample mode) preview computer photos locally.
+        // New listings preview computer photos locally.
         // Files are sent to Storage only after confirmation in real mode.
         const id = crypto.randomUUID();
         const url = URL.createObjectURL(item.source);
@@ -199,39 +195,6 @@ export function PropertyEditor({
 
     const sent = state.draft;
     startSaving(async () => {
-      if (isSample) {
-        // Mock edits are local development-only state. Never call Supabase or server actions.
-        try {
-          // Sample creation and editing use the same draft validation and form flow
-          // as real properties, but store only in this browser (never Supabase).
-          const photos = await Promise.all(sent.photos.map(async (photo) => {
-            const pending = pendingPhotos.current.get(photo.id);
-            if (!pending) return photo;
-            const url = await new Promise<string>((resolve, reject) => {
-              const reader = new FileReader();
-              reader.onload = () => resolve(String(reader.result));
-              reader.onerror = () => reject(new Error("Could not read image"));
-              reader.readAsDataURL(pending.file);
-            });
-            return {...photo, url};
-          }));
-          const id = listing?.id ?? `mock-created-${crypto.randomUUID()}`;
-          saveSampleListing({
-            ...sent,
-            photos,
-            id,
-            ownerId: listing?.ownerId ?? "mock-preview-only",
-          }, !listing);
-        } catch {
-          setFailMessage("Unable to save sample changes in this browser. Check available storage and try again.");
-          dispatch({ type: "saveFailed", reason: "failed" });
-          return;
-        }
-        await guard.release();
-        guard.replace(listing ? "/listings?sample=1" : "/listings?sample=1&created=sample");
-        return;
-      }
-
       let result: SaveResult;
       try {
         let readyToSave = sent;
@@ -286,13 +249,11 @@ export function PropertyEditor({
 
     if (isNew) {
       setConfirm({
-        eyebrow: isSample ? "SAMPLE CREATION" : "PUBLISH PROPERTY",
+        eyebrow: "PUBLISH PROPERTY",
         title: "Publish this property?",
-        description: isSample
-          ? "This creates a sample property in your browser only. It will not be published or available for booking."
-          : "Creating this property will make it visible on LikeHome and available for reservations.",
+        description: "Creating this property will make it visible on LikeHome and available for reservations.",
         cancelLabel: "Keep editing",
-        confirmLabel: isSample ? "Create sample property" : "Create property",
+        confirmLabel: "Create property",
         onConfirm: performSave,
       });
       return;
@@ -377,28 +338,19 @@ export function PropertyEditor({
       <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:py-12">
       <main className="min-w-0 flex-1">
         <div className="mb-7">
-          <Link href={isSample ? "/listings?sample=1" : "/listings"} className={arrowLink}>
+          <Link href="/listings" className={arrowLink}>
             {backArrow}
             Back to My listings
           </Link>
         </div>
-        {isSample && (
-          <p className="mb-5 text-sm text-slate">
-            <span className="font-semibold text-blue-dark">Sample mode:</span>{" "}
-            {isNew ? "Creation is simulated." : "Edits are saved in this browser only."} Nothing is uploaded or published.
-          </p>
-        )}
-
         <EditorHeader saved={state.saved} cover={cover} isNew={isNew} />
         <SaveBar
           status={status}
           saveLabel={
             state.problem === "failed" || state.problem === "unreachable"
               ? "Retry"
-              : isSample && isNew
-                ? "Test create listing"
-                : isNew
-                  ? "Create listing"
+              : isNew
+                ? "Create listing"
                   : "Save changes"
           }
           isSaving={isSaving}
@@ -453,7 +405,7 @@ export function PropertyEditor({
 
               <PhotosPanel
                 photos={state.draft.photos}
-                instantPhotos={isNew || isSample}
+                instantPhotos={isNew}
                 uploads={uploads.uploads}
                 onStartUploads={startSafePhotoUploads}
                 onRetryUpload={uploads.retry}

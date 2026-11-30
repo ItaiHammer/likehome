@@ -1,9 +1,9 @@
 import { changeBlocker, type Booking, type CancellationQuote, type OtherStay } from "@/lib/bookings";
 import { calculateTotalPrice } from "@/utils/reservation-logic";
-import type { Room } from "../_data/stays";
-import type { BookingToChange } from "./[id]/ChangeBooking";
+import type { Room } from "../../app/_data/stays";
+import type { BookingToChange } from "../../app/MyBookings/[id]/ChangeBooking";
 
-// Dev-only, so the page can be checked without signing in or writing test rows to the shared database.
+// Test-only fixture. No public route or application component imports this file.
 // Dates count from today so each section always has something in it.
 
 // What the sample bookings were "paid" per night; the change-booking page prices the booked room the same
@@ -31,6 +31,7 @@ export function getSampleBookings(today: string, empty = false): { name: string;
         city: "San Diego",
         photoUrl: "https://picsum.photos/seed/sunset-1/800/600",
         roomType: "Ocean studio",
+        hasInsurance: true,
       },
       {
         id: "c41f6b2d-0e8a-4d3c-9f57-1a2b3c4d5e6f",
@@ -122,6 +123,7 @@ export function getSampleBooking(id: string, today: string): { booking: BookingT
       children: 0,
       roomId: "booked",
       total: calculateTotalPrice(b.checkIn, b.checkOut, BOOKED_NIGHTLY),
+      hasInsurance: b.hasInsurance === true,
       blocker: changeBlocker(b, today),
       livePrices: false,
     },

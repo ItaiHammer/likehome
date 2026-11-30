@@ -3,7 +3,7 @@ import { Tag } from "@/app/_components/ui";
 import { formatStayDates, type Booking } from "@/lib/bookings";
 import { RebookButton } from "./RebookButton";
 
-export function PastBooking({ booking, sample = false }: { booking: Booking; sample?: boolean }) {
+export function PastBooking({ booking }: { booking: Booking }) {
   const cancelled = booking.status === "cancelled";
 
   return (
@@ -14,6 +14,7 @@ export function PastBooking({ booking, sample = false }: { booking: Booking; sam
             {bookingDisplayName(booking.hotelName)}
           </h3>
           {cancelled && <Tag>Cancelled</Tag>}
+          {booking.hasInsurance && <Tag tone="blue">Cancellation insurance</Tag>}
         </div>
         <p className="mt-0.5 text-sm text-slate">
           {[booking.city, formatStayDates(booking.checkIn, booking.checkOut)]
@@ -27,7 +28,6 @@ export function PastBooking({ booking, sample = false }: { booking: Booking; sam
         <RebookButton
           hotelId={booking.hotelId}
           hotelName={booking.hotelName}
-          sample={sample}
         />
       )}
       </div>

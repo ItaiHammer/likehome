@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button, Tag } from "@/app/_components/ui";
 import { todayISO } from "@/app/_components/dates";
@@ -325,7 +326,7 @@ export function AccountTabContent({
             {/* 1. Account Details Card */}
             <div className="flex flex-col justify-between rounded-2xl border border-edge bg-surface p-6 shadow-sm">
                 <div className="space-y-5">
-                    <h2 className="font-serif text-[32px] leading-9 font-bold text-ink">Account details</h2>
+                    <h2 className="font-serif text-[32px] leading-9 text-ink">Account details</h2>
 
                     <div className="flex items-center gap-4 pt-1">
                         <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#3d66a6] text-sm font-semibold text-white">
@@ -339,8 +340,9 @@ export function AccountTabContent({
                     {isEditingAccount ? (
                         <form onSubmit={handleSaveAccountDetails} className="space-y-3 pt-3 border-t border-edge">
                             <div>
-                                <label className="text-[11px] text-slate uppercase tracking-wider font-semibold block mb-1">Phone Number</label>
+                                <label htmlFor="account-phone" className="text-xs text-slate uppercase tracking-wider font-semibold block mb-1">Phone Number</label>
                                 <input
+                                    id="account-phone"
                                     type="text"
                                     placeholder="(555) 000-0000"
                                     value={phone}
@@ -352,13 +354,14 @@ export function AccountTabContent({
                                         setPhone(formatted);
                                         setAccountError("");
                                     }}
-                                    className="w-full rounded-md border border-edge bg-surface px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-blue"
+                                    className="h-10 w-full min-w-0 rounded-md border border-edge bg-surface px-3 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-blue"
                                 />
                             </div>
 
                             <div>
-                                <label className="text-[11px] text-slate uppercase tracking-wider font-semibold block mb-1">Street Address</label>
+                                <label htmlFor="account-street" className="text-xs text-slate uppercase tracking-wider font-semibold block mb-1">Street Address</label>
                                 <input
+                                    id="account-street"
                                     type="text"
                                     placeholder="123 Main St"
                                     value={street}
@@ -367,14 +370,15 @@ export function AccountTabContent({
                                         setStreet(e.target.value);
                                         setAccountError("");
                                     }}
-                                    className="w-full rounded-md border border-edge bg-surface px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-blue"
+                                    className="h-10 w-full min-w-0 rounded-md border border-edge bg-surface px-3 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-blue"
                                 />
                             </div>
 
-                            <div className="grid grid-cols-3 gap-2">
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                                 <div className="col-span-1">
-                                    <label className="text-[11px] text-slate uppercase tracking-wider font-semibold block mb-1">City</label>
+                                    <label htmlFor="account-city" className="text-xs text-slate uppercase tracking-wider font-semibold block mb-1">City</label>
                                     <input
+                                        id="account-city"
                                         type="text"
                                         placeholder="San Jose"
                                         value={city}
@@ -383,13 +387,14 @@ export function AccountTabContent({
                                             setCity(e.target.value);
                                             setAccountError("");
                                         }}
-                                        className="w-full rounded-md border border-edge bg-surface px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-blue"
+                                        className="h-10 w-full min-w-0 rounded-md border border-edge bg-surface px-3 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-blue"
                                     />
                                 </div>
 
                                 <div className="col-span-1">
-                                    <label className="text-[11px] text-slate uppercase tracking-wider font-semibold block mb-1">State</label>
+                                    <label htmlFor="account-state" className="text-xs text-slate uppercase tracking-wider font-semibold block mb-1">State</label>
                                     <input
+                                        id="account-state"
                                         type="text"
                                         placeholder="CA"
                                         value={state}
@@ -398,13 +403,14 @@ export function AccountTabContent({
                                             setState(e.target.value.toUpperCase().replace(/[^A-Z]/g, ""));
                                             setAccountError("");
                                         }}
-                                        className="w-full rounded-md border border-edge bg-surface px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-blue uppercase"
+                                        className="h-10 w-full min-w-0 rounded-md border border-edge bg-surface px-3 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-blue uppercase"
                                     />
                                 </div>
 
                                 <div className="col-span-1">
-                                    <label className="text-[11px] text-slate uppercase tracking-wider font-semibold block mb-1">Postal Code</label>
+                                    <label htmlFor="account-zip" className="text-xs text-slate uppercase tracking-wider font-semibold block mb-1">Postal Code</label>
                                     <input
+                                        id="account-zip"
                                         type="text"
                                         placeholder="95112"
                                         value={zip}
@@ -413,7 +419,7 @@ export function AccountTabContent({
                                             setZip(e.target.value.replace(/\D/g, "").slice(0, 5));
                                             setAccountError("");
                                         }}
-                                        className="w-full rounded-md border border-edge bg-surface px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-blue"
+                                        className="h-10 w-full min-w-0 rounded-md border border-edge bg-surface px-3 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-blue"
                                     />
                                 </div>
                             </div>
@@ -421,8 +427,8 @@ export function AccountTabContent({
                             {accountError && <p className="text-[11px] text-red-500 font-medium leading-normal">{accountError}</p>}
 
                             <div className="flex items-center gap-2 pt-1">
-                                <button type="submit" className="rounded-md bg-blue px-3 py-1 text-xs font-semibold text-white hover:bg-blue-dark">Save</button>
-                                <button type="button" onClick={handleCancelAccountDetails} className="rounded-md border border-edge px-3 py-1 text-xs font-semibold text-slate hover:bg-surface">Cancel</button>
+                                <button type="submit" className="h-9 rounded-md bg-blue px-4 text-sm font-semibold text-on-blue hover:bg-blue-dark">Save</button>
+                                <button type="button" onClick={handleCancelAccountDetails} className="h-9 rounded-md border border-edge bg-surface px-4 text-sm font-semibold text-ink hover:border-blue">Cancel</button>
                             </div>
                         </form>
                     ) : (
@@ -442,7 +448,7 @@ export function AccountTabContent({
 
                 {!isEditingAccount && (
                     <div className="pt-6">
-                        <button type="button" onClick={() => setIsEditingAccount(true)} className="text-xs font-semibold text-blue hover:text-blue-dark transition-colors inline-flex items-center gap-1">
+                        <button type="button" onClick={() => setIsEditingAccount(true)} className="inline-flex items-center gap-1 text-sm font-semibold text-blue hover:text-blue-dark transition-colors">
                             Edit details &rarr;
                         </button>
                     </div>
@@ -452,16 +458,19 @@ export function AccountTabContent({
             {/* 2. Rewards Card */}
             <div className="flex flex-col justify-between rounded-2xl border border-edge bg-surface p-6 shadow-sm">
                 <div className="space-y-4">
-                    <h2 className="font-serif text-[32px] leading-9 font-bold text-ink">Rewards</h2>
+                    <h2 className="font-serif text-[32px] leading-9 text-ink">Rewards</h2>
 
                     <div className="pt-1">
-                        <p className="font-serif text-[32px] leading-9 font-bold tracking-tight text-ink">
-                            {pointsNumber(pointsBalance)} <span className="font-sans text-lg font-semibold">points</span>
-                        </p>
-                        <p className="text-xs text-slate mt-1">available</p>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Image src="/rewards/leaf.png" alt="" width={25} height={31} className="h-[31px] w-[25px] shrink-0 object-contain" />
+                            <p className="font-serif text-[32px] leading-9 tracking-tight text-ink">
+                                {pointsNumber(pointsBalance)} <span className="font-sans text-lg font-semibold">points</span>
+                            </p>
+                        </div>
+                        <p className="mt-1 text-sm text-slate">available</p>
                     </div>
 
-                    <p className="text-xs text-slate pt-4 border-t border-edge leading-relaxed">
+                    <p className="border-t border-edge pt-4 text-sm leading-relaxed text-slate">
                         See your points balance, rewards and recent activity.
                     </p>
                 </div>
@@ -469,7 +478,7 @@ export function AccountTabContent({
                 <div className="pt-6">
                     <Link
                         href={PAGE_ROUTES.REWARDS}
-                        className="text-xs font-semibold text-blue hover:text-blue-dark transition-colors inline-flex items-center gap-1"
+                        className="inline-flex items-center gap-1 text-sm font-semibold text-blue hover:text-blue-dark transition-colors"
                     >
                         View rewards &rarr;
                     </Link>
@@ -479,7 +488,7 @@ export function AccountTabContent({
             {/* 3. Payment Methods Card */}
             <div id="payment-methods" className="flex scroll-mt-6 flex-col justify-between rounded-2xl border border-edge bg-surface p-6 shadow-sm">
                 <div className="space-y-5">
-                    <h2 className="font-serif text-[32px] leading-9 font-bold text-ink">Payment methods</h2>
+                    <h2 className="font-serif text-[32px] leading-9 text-ink">Payment methods</h2>
 
                     {isAddingCard ? (
                         <form onSubmit={handleAddCardSubmit} className="space-y-3 rounded-xl border border-edge bg-blue/5 p-3.5">
@@ -489,33 +498,43 @@ export function AccountTabContent({
                             </div>
 
                             <div>
+                                <label htmlFor="account-card-number" className="sr-only">Card number</label>
                                 <input
+                                    id="account-card-number"
                                     type="text"
                                     placeholder="Card Number"
                                     value={cardNumber}
                                     onChange={handleCardNumberChange}
-                                    className="w-full rounded-md border border-edge bg-surface px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-blue"
+                                    className="h-10 w-full min-w-0 rounded-md border border-edge bg-surface px-3 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-blue"
                                     required
                                 />
                             </div>
 
                             <div className="grid grid-cols-2 gap-2">
-                                <input
-                                    type="text"
-                                    placeholder="MM/YY"
-                                    value={expiry}
-                                    onChange={handleExpiryChange}
-                                    className="w-full rounded-md border border-edge bg-surface px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-blue"
-                                    required
-                                />
-                                <input
-                                    type="text"
-                                    placeholder={detectedBrand === "Amex" ? "CVC (4 digits)" : "CVC (3 digits)"}
-                                    value={cvc}
-                                    onChange={handleCvcChange}
-                                    className="w-full rounded-md border border-edge bg-surface px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-blue"
-                                    required
-                                />
+                                <div className="min-w-0">
+                                    <label htmlFor="account-card-expiry" className="sr-only">Expiration date</label>
+                                    <input
+                                        id="account-card-expiry"
+                                        type="text"
+                                        placeholder="MM/YY"
+                                        value={expiry}
+                                        onChange={handleExpiryChange}
+                                        className="h-10 w-full min-w-0 rounded-md border border-edge bg-surface px-3 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-blue"
+                                        required
+                                    />
+                                </div>
+                                <div className="min-w-0">
+                                    <label htmlFor="account-card-cvc" className="sr-only">Card security code</label>
+                                    <input
+                                        id="account-card-cvc"
+                                        type="text"
+                                        placeholder={detectedBrand === "Amex" ? "CVC (4 digits)" : "CVC (3 digits)"}
+                                        value={cvc}
+                                        onChange={handleCvcChange}
+                                        className="h-10 w-full min-w-0 rounded-md border border-edge bg-surface px-3 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-blue"
+                                        required
+                                    />
+                                </div>
                             </div>
 
                             {cardError && <p className="text-[11px] text-red-500 font-medium">{cardError}</p>}
@@ -524,7 +543,7 @@ export function AccountTabContent({
                                 <button
                                     type="submit"
                                     disabled={savingCard}
-                                    className="rounded-md bg-blue px-3 py-1 text-xs font-semibold text-white hover:bg-blue-dark disabled:cursor-not-allowed disabled:opacity-60"
+                                    className="h-9 rounded-md bg-blue px-4 text-sm font-semibold text-on-blue hover:bg-blue-dark disabled:cursor-not-allowed disabled:opacity-60"
                                 >
                                     {savingCard ? "Saving…" : "Save Card"}
                                 </button>
@@ -534,7 +553,7 @@ export function AccountTabContent({
                                         setIsAddingCard(false);
                                         setCardError("");
                                     }}
-                                    className="rounded-md border border-edge px-3 py-1 text-xs font-semibold text-slate hover:bg-surface"
+                                    className="h-9 rounded-md border border-edge bg-surface px-4 text-sm font-semibold text-ink hover:border-blue"
                                 >
                                     Cancel
                                 </button>
@@ -589,7 +608,7 @@ export function AccountTabContent({
                                 setIsAddingCard(true);
                                 setCardError("");
                             }}
-                            className="text-xs font-semibold text-blue hover:text-blue-dark transition-colors inline-flex items-center gap-1"
+                            className="inline-flex items-center gap-1 text-sm font-semibold text-blue hover:text-blue-dark transition-colors"
                         >
                             Manage payment methods &rarr;
                         </button>
@@ -622,11 +641,11 @@ export function AccountTabContent({
             {/* 4. Transaction History Card */}
             <div className="flex flex-col justify-between rounded-2xl border border-edge bg-surface p-6 shadow-sm">
                 <div className="space-y-5">
-                    <h2 className="font-serif text-[32px] leading-9 font-bold text-ink">Transaction history</h2>
+                    <h2 className="font-serif text-[32px] leading-9 text-ink">Transaction history</h2>
 
                     {transactions.length > 0 ? (
                         <div className="space-y-3.5">
-                            {transactions.map((tx) => (
+                            {transactions.slice(0, 3).map((tx) => (
                                 <div
                                     key={tx.id}
                                     className="flex items-center justify-between border-b border-edge/60 pb-3 last:border-b-0 last:pb-0"
@@ -640,14 +659,14 @@ export function AccountTabContent({
                                             />
                                         )}
                                         <div className="min-w-0">
-                                            <p className="font-semibold text-ink text-xs truncate">{tx.title}</p>
-                                            <p className="text-slate text-[11px] mt-0.5 truncate">{tx.subtitle}</p>
+                                            <p className="truncate text-sm font-semibold text-ink">{tx.title}</p>
+                                            <p className="mt-0.5 truncate text-xs text-slate">{tx.subtitle}</p>
                                         </div>
                                     </div>
 
                                     <div className="text-right shrink-0 pl-2">
-                                        <p className="font-semibold text-ink text-xs">Amount</p>
-                                        <p className="text-[11px] text-slate font-medium mt-0.5">{tx.status}</p>
+                                        <p className="text-xs font-semibold text-ink">Status</p>
+                                        <p className="mt-0.5 text-xs font-medium text-slate">{tx.status}</p>
                                     </div>
                                 </div>
                             ))}
@@ -657,15 +676,15 @@ export function AccountTabContent({
                     )}
                 </div>
 
-                <div className="pt-6">
+                {transactions.length > 3 && <div className="pt-6">
                     <button
                         type="button"
                         onClick={() => setShowAllTransactions(true)}
-                        className="text-xs font-semibold text-blue hover:text-blue-dark transition-colors inline-flex items-center gap-1"
+                        className="inline-flex items-center gap-1 text-sm font-semibold text-blue hover:text-blue-dark transition-colors"
                     >
-                        View all transactions &rarr;
+                        View all {transactions.length} transactions &rarr;
                     </button>
-                </div>
+                </div>}
             </div>
 
             {/* Transactions Modal */}
@@ -673,7 +692,7 @@ export function AccountTabContent({
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
                     <div className="w-full max-w-lg rounded-2xl border border-edge bg-surface p-6 shadow-xl space-y-5">
                         <div className="flex items-center justify-between border-b border-edge pb-3">
-                            <h3 className="font-serif text-2xl font-bold text-ink">Transaction history</h3>
+                            <h3 className="font-serif text-[32px] leading-10 text-ink">Transaction history</h3>
                             <button
                                 type="button"
                                 onClick={() => setShowAllTransactions(false)}
@@ -699,14 +718,14 @@ export function AccountTabContent({
                                                 />
                                             )}
                                             <div className="min-w-0">
-                                                <p className="font-semibold text-ink text-xs truncate">{tx.title}</p>
-                                                <p className="text-slate text-[11px] mt-0.5 truncate">{tx.subtitle}</p>
+                                                <p className="truncate text-sm font-semibold text-ink">{tx.title}</p>
+                                                <p className="mt-0.5 truncate text-xs text-slate">{tx.subtitle}</p>
                                             </div>
                                         </div>
 
                                         <div className="text-right shrink-0 pl-2">
-                                            <p className="font-semibold text-ink text-xs">Amount</p>
-                                            <p className="text-[11px] text-slate font-medium mt-0.5">{tx.status}</p>
+                                            <p className="text-xs font-semibold text-ink">Status</p>
+                                            <p className="mt-0.5 text-xs font-medium text-slate">{tx.status}</p>
                                         </div>
                                     </div>
                                 ))}

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Button, FormError } from "@/app/_components/ui";
 import { PAGE_ROUTES } from "@/constants/routes";
-import { firstName, groupBookings, toCancellationQuote, money, type Booking, type CancellationQuote } from "@/lib/bookings";
+import { firstName, groupBookings, toCancellationQuote, type Booking, type CancellationQuote } from "@/lib/bookings";
 import { isListedHotel } from "@/lib/recently-viewed";
 import { getAccount } from "@/utils/accounts";
 import { getFavoriteHotels } from "@/utils/favorite-hotels";
@@ -14,11 +14,10 @@ import { AccountSidebar, type AccountTab } from "./_components/AccountSidebar";
 import { AccountTabContent, type Transaction } from "./_components/AccountTabContent";
 import { CancelBookingDialog } from "./_components/CancelBooking";
 import { PastBooking } from "./_components/PastBooking";
-import { SampleNotice } from "./_components/SampleNotice";
 import { SavedHotelsList } from "./_components/SavedHotelsList";
 import { UpcomingBooking } from "./_components/UpcomingBooking";
-import { getSampleBookings, getSampleQuote } from "./sampleBookings";
-import { getMyBookings, getTransactionHistory, type TransactionHistoryRow } from "@/utils/history";
+import { getMyBookings, getTransactionHistory } from "@/utils/history";
+import { toAccountTransaction } from "@/lib/transaction-display";
 import { getPointsBalance } from "@/utils/points";
 import { getViewer } from "@/utils/viewer";
 
@@ -64,26 +63,7 @@ async function loadMyBookings() {
 
   const bookings = bookingHistory.data ?? [];
   
-  const transactionRows =
-    (transactionHistory.data ?? []) as TransactionHistoryRow[];
-
-  const transactions: Transaction[] = transactionRows.map((row) => ({
-    id: row.id,
-    title:
-      row.transaction_type === "charge"
-        ? "Booking payment"
-        : row.transaction_type === "refund"
-          ? "Refund"
-          : row.transaction_type,
-    subtitle: `${money(Number(row.amount))} · ${row.created_at.slice(0, 10)}`,
-    status:
-      row.status === "completed"
-        ? row.transaction_type === "refund"
-          ? "Refunded"
-          : "Paid"
-        : row.status,
-    image: null,
-  }));
+  const transactions: Transaction[] = (transactionHistory.data ?? []).map(toAccountTransaction);
   // Create lookup map from STAYS static data for reliable price/image matching
   const staysByName = new Map(
     STAYS.map((stay) => [stay.name.toLowerCase().trim(), stay])
@@ -149,47 +129,28 @@ export default async function MyBookingsPage({
   searchParams,
 }: {
   searchParams: Promise<{
-    sample?: string;
     tab?: string;
   }>;
 }) {
   // The guest's today (from their time zone cookie), not UTC's
   const today = await guestToday();
   const businessAccount = (await getViewer()).role === "business";
-  // Dev only: ?sample (or ?sample=empty) fills the page without signing in, see sampleBookings.ts
-  const { sample, tab } = await searchParams;
+  const { tab } = await searchParams;
   const activeTab: AccountTab =
     tab === "saved"
       ? "saved"
       : tab === "account"
         ? "account"
         : "reservations";
-  const showSample = process.env.NODE_ENV === "development" && sample !== undefined;
-
-  const { name, email, bookings, transactions, savedHotels, savedError, pointsBalance } = showSample
-    ? {
-        ...getSampleBookings(today, sample === "empty"),
-        savedHotels: [],
-        savedError: false,
-        transactions: [],
-        pointsBalance: 0,
-      }
-    : await loadMyBookings();
+  const { name, email, bookings, transactions, savedHotels, savedError, pointsBalance } = await loadMyBookings();
 
   const { upcoming, past, cancelled } = groupBookings(bookings, today);
-  const quotes = showSample ? new Map(upcoming.map((b) => [b.id, getSampleQuote(b, today)])) : await loadQuotes(upcoming);
+  const quotes = await loadQuotes(upcoming);
   const first = firstName(name);
 
   return (
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-12 sm:px-6 sm:py-16">
-        {showSample && (
-          <SampleNotice>
-            Sample bookings, shown only on your local dev server.
-            Remove ?sample from the address to see your real bookings.
-          </SampleNotice>
-        )}
-
-      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-blue">Your account</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-blue">{activeTab === "account" ? "Account settings" : "Your account"}</p>
       <h1 id="page-heading" className="mt-2 font-serif text-[44px] leading-[52px] text-ink sm:text-[56px] sm:leading-[64px]">
         {activeTab === "saved"
           ? "Saved hotels"
@@ -223,14 +184,14 @@ export default async function MyBookingsPage({
               {upcoming.length === 1 ? "Upcoming reservation" : "Upcoming reservations"}
             </h2>
             {/* Above the list, so the dialog stays open with the result once the cancelled card is gone */}
-            <CancelBookingDialog returnFocusTo="upcoming-heading" sample={showSample}>
+            <CancelBookingDialog returnFocusTo="upcoming-heading">
               {upcoming.length > 0 ? (
                 <ul className="mt-4 space-y-4">
                   {upcoming.map((booking, i) => (
                     <li key={booking.id}>
                       <UpcomingBooking
                         booking={booking}
-                        href={`${PAGE_ROUTES.MY_BOOKINGS}/${booking.id}${showSample ? "?sample" : ""}`}
+                        href={`${PAGE_ROUTES.MY_BOOKINGS}/${booking.id}`}
                         cancellation={quotes.get(booking.id) ?? null}
                         priority={i === 0}
                       />
@@ -250,7 +211,7 @@ export default async function MyBookingsPage({
               </h2>
               <ul className="mt-4 space-y-3">
                 {past.map((booking) => (
-                  <PastBooking key={booking.id} booking={booking} sample={showSample} />
+                  <PastBooking key={booking.id} booking={booking} />
                 ))}
               </ul>
             </section>
@@ -267,7 +228,7 @@ export default async function MyBookingsPage({
 
                         <ul className="space-y-3">
                           {cancelled.map((booking) => (
-                            <PastBooking key={booking.id} booking={booking} sample={showSample} />
+                            <PastBooking key={booking.id} booking={booking} />
                           ))}
                         </ul>
                       </section>

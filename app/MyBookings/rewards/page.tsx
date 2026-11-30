@@ -11,9 +11,7 @@ import { getPointsBalance } from "@/utils/points";
 import { getRewardsHistory } from "@/utils/rewards";
 import { TZ_COOKIE } from "@/utils/tz-cookie";
 import { getUserId } from "@/utils/user";
-import { SampleNotice } from "../_components/SampleNotice";
 import { HistoryList } from "./_components/HistoryList";
-import { getSampleActivity, SAMPLE_BALANCE } from "./sampleRewards";
 
 export const metadata: Metadata = { title: "Rewards — LikeHome" };
 
@@ -30,17 +28,13 @@ async function loadRewards() {
 }
 
 export default async function RewardsPage(props: PageProps<"/MyBookings/rewards">) {
-  const { sample } = await props.searchParams;
-  const showSample = process.env.NODE_ENV === "development" && sample !== undefined;
   const timeZone = (await cookies()).get(TZ_COOKIE)?.value ?? null;
 
-  const { balance, activity } = showSample ? { balance: SAMPLE_BALANCE, activity: getSampleActivity() } : await loadRewards();
+  const { balance, activity } = await loadRewards();
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-12 sm:px-6 sm:py-16">
-      {showSample && <SampleNotice>Sample rewards, shown only on your local dev server.</SampleNotice>}
-
-      <p className="text-sm font-semibold uppercase tracking-[0.08em] text-blue">Your rewards</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-blue">Your rewards</p>
       <h1 className="mt-2 text-balance font-serif text-[40px] leading-[48px] text-ink sm:text-[48px] sm:leading-[56px]">
         Make every stay more rewarding.
       </h1>
@@ -71,7 +65,7 @@ export default async function RewardsPage(props: PageProps<"/MyBookings/rewards"
             <>
               <HistoryList activity={activity.slice(0, 3)} timeZone={timeZone} />
               <div className="flex justify-end border-t border-edge py-4">
-                <ArrowLink href={`${PAGE_ROUTES.REWARDS_HISTORY}${showSample ? "?sample" : ""}`}>View all activity</ArrowLink>
+                <ArrowLink href={PAGE_ROUTES.REWARDS_HISTORY}>View all activity</ArrowLink>
               </div>
             </>
           ) : (

@@ -90,7 +90,7 @@ export default async function Home() {
             easing={[0.33, 1, 0.68, 1]}
             className={`justify-center text-center font-serif text-[44px] leading-[52px] text-ink sm:text-[56px] sm:leading-[64px] ${styles.title}`}
           />
-          <p className={`mx-auto mt-3 max-w-xl text-center text-xl leading-7 text-ink ${styles.subtitle}`}>{hero.line}</p>
+          <p className={`mx-auto mt-3 max-w-xl text-center text-xl leading-7 text-slate ${styles.subtitle}`}>{hero.line}</p>
 
           {/* Mykaela's search bar (fields, filters, AI mode): it sends people to /search */}
           <div className={`mx-auto mt-10 max-w-5xl ${styles.search}`}>

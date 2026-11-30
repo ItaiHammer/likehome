@@ -90,10 +90,10 @@ export async function SiteHeader() {
 
 export function SiteFooter() {
   return (
-    <footer className="mt-auto border-t border-edge">
-      <div className="mx-auto flex max-w-[1400px] flex-col items-center justify-between gap-3 px-4 py-6 text-sm text-slate sm:flex-row sm:px-6 lg:px-10">
-        <span>© {new Date().getFullYear()} LikeHome</span>
-      </div>
-    </footer>
+      <footer className="mt-auto border-t border-edge">
+        <div className="mx-auto flex max-w-[1400px] flex-col items-center justify-between gap-3 px-4 py-6 text-sm text-slate sm:flex-row sm:px-6 lg:px-10">
+          <span>© {new Date().getFullYear()} LikeHome</span>
+        </div>
+      </footer>
   );
 }

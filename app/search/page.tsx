@@ -215,7 +215,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         {shouldSearch && (
           <div className="flex flex-col gap-5 border-b border-edge pb-6 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-blue">Search results</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-blue">Search results</p>
               <h1 className="mt-1 font-serif text-[36px] leading-[44px] text-ink wrap-break-word sm:text-[44px] sm:leading-[52px]">{locationHeading}</h1>
               <p className="mt-2 text-sm text-slate">
                 {validationError ? "Check your search" : searchError ? "Results unavailable" : `${total} ${total === 1 ? "stay" : "stays"} found`}

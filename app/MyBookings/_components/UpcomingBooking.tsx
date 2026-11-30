@@ -26,6 +26,7 @@ export function UpcomingBooking({
         <h3 className="mt-2 break-words text-xl font-semibold text-ink">{bookingDisplayName(booking.hotelName)}</h3>
         <p className="mt-1 text-slate">{guestSuffix ? <>{summary.slice(0, -guestSuffix[0].length)}<span className="whitespace-nowrap">{guestSuffix[0]}</span></> : summary}</p>
         <p className="mt-1 text-sm text-slate">Booking {bookingCode(booking.id)}</p>
+        {booking.hasInsurance && <p className="mt-1 text-sm font-medium text-blue-dark">Cancellation insurance included</p>}
       </div>
       <div className="flex flex-wrap gap-3 sm:w-full xl:w-auto xl:flex-col">
         <Button href={href} className="grow basis-52 whitespace-nowrap xl:flex-none">

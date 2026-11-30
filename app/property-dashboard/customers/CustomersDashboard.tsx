@@ -1,8 +1,9 @@
 "use client";
+import {ClientPagination} from "@/app/_components/ClientPagination";
 
 import {useEffect, useMemo, useState} from "react";
 import type {HotelCustomerHistory} from "@/lib/hotel-customers";
-import {customerFromBookings, sampleHistory} from "./mockCustomerData";
+import {customerFromBookings} from "@/lib/customer-stats";
 import {PropertyPicker} from "../_components/PropertyPicker";
 
 const PAGE_SIZE = 10;
@@ -21,46 +22,7 @@ function date(value: string | null) {
     }).format(new Date(`${value.slice(0, 10)}T12:00:00Z`));
 }
 
-function pageItems(current: number, count: number): Array<number | "dots"> {
-    if (count <= 5) return Array.from({length: count}, (_, i) => i + 1);
-    const numbers = [...new Set([1, current - 1, current, current + 1, count]
-        .filter((n) => n >= 1 && n <= count))].sort((a, b) => a - b);
-    const items: Array<number | "dots"> = [];
-    numbers.forEach((n, index) => {
-        if (index > 0 && n - numbers[index - 1] > 1) items.push("dots");
-        items.push(n);
-    });
-    return items;
-}
-
-function Pagination({page, pages, onChange}: {
-    page: number; pages: number; onChange: (page: number) => void;
-}) {
-    if (pages <= 1) return null;
-    return (
-        <nav aria-label="Customer pages" className="flex flex-wrap items-center justify-center gap-1.5 py-2 text-sm">
-            <button type="button" className={button} disabled={page === 1}
-                    onClick={() => onChange(page - 1)}>Previous
-            </button>
-            {pageItems(page, pages).map((item, i) => item === "dots" ? (
-                <span key={`dots-${i}`} aria-hidden="true" className="px-1 text-slate">…</span>
-            ) : (
-                <button key={item} type="button" aria-label={`Page ${item}`}
-                        aria-current={item === page ? "page" : undefined}
-                        onClick={() => onChange(item)}
-                        className={`min-w-8 rounded-control px-2.5 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-blue ${item === page ? "bg-blue text-on-blue" : "text-ink hover:bg-blue/10"}`}>
-                    {item}
-                </button>
-            ))}
-            <button type="button" className={button} disabled={page === pages}
-                    onClick={() => onChange(page + 1)}>Next
-            </button>
-        </nav>
-    );
-}
-
 export function CustomersDashboard() {
-    const [demo, setDemo] = useState(false);
     const [property, setProperty] = useState("");
     const [query, setQuery] = useState("");
     const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -72,7 +34,6 @@ export function CustomersDashboard() {
     const [retry, setRetry] = useState(0);
 
     useEffect(() => {
-        if (demo) return;
         const controller = new AbortController();
         const url = property
             ? `/api/listings/customers?hotel=${encodeURIComponent(property)}`
@@ -93,7 +54,7 @@ export function CustomersDashboard() {
             }
         })();
         return () => controller.abort();
-    }, [demo, property, retry]);
+    }, [property, retry]);
 
     // Details remain BELOW the customer list; only the viewport scrolls.
     useEffect(() => {
@@ -106,10 +67,7 @@ export function CustomersDashboard() {
         return () => window.cancelAnimationFrame(frame);
     }, [selectedId]);
 
-    const data = useMemo(
-        () => demo ? sampleHistory(property) : liveData,
-        [demo, property, liveData]
-    );
+    const data = liveData;
 
     const customers = useMemo(() => {
         const search = query.trim().toLowerCase();
@@ -148,10 +106,8 @@ export function CustomersDashboard() {
         setPage(1);
         setSelectedId(null);
         setCustomerProperty("");
-        if (!demo) {
-            setLoading(true);
-            setError("");
-        }
+        setLoading(true);
+        setError("");
     }
 
     function changePage(next: number) {
@@ -162,23 +118,6 @@ export function CustomersDashboard() {
 
     return (
         <div className="space-y-5 font-sans">
-            {process.env.NODE_ENV === "development" && (
-                <div className="flex flex-wrap items-center gap-3">
-                    <button type="button" className={button} onClick={() => {
-                        const next = !demo;
-                        setDemo(next);
-                        setLoading(!next);
-                        setError("");
-                        setProperty("");
-                        setQuery("");
-                        setPage(1);
-                        setSelectedId(null);
-                        setCustomerProperty("");
-                    }}>{demo ? "Return to live data" : "Preview sample data"}</button>
-                    {demo && <span className="text-xs text-slate">SAMPLE DATA — local preview only (not saved)</span>}
-                </div>
-            )}
-
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                 <div className="flex-1">
                     <label htmlFor="customer-search" className="mb-1.5 block text-sm text-ink">Find a customer</label>
@@ -201,8 +140,8 @@ export function CustomersDashboard() {
                 </div>
             </div>
 
-            {!demo && loading && <section role="status" className={card}>Loading customers…</section>}
-            {!demo && error && (
+            {loading && <section role="status" className={card}>Loading customers…</section>}
+            {error && (
                 <section role="alert" className={card}>{error}{" "}
                     <button type="button" className="text-blue-dark underline" onClick={() => {
                         setLoading(true);
@@ -213,11 +152,11 @@ export function CustomersDashboard() {
                 </section>
             )}
 
-            {data && (demo || (!loading && !error)) && (
+            {data && !loading && !error && (
                 <>
                     {!selected && (
                         <section className={card} aria-label="Customer overview">
-                            <h2 className="font-serif text-[30px] text-ink">Customer overview</h2>
+                            <h2 className="font-serif text-[32px] leading-10 text-ink">Customer overview</h2>
                             <p className="mt-2 text-sm text-slate">
                                 A summary of reservations for {property ? propertyName : "all your properties"}.
                             </p>
@@ -241,7 +180,7 @@ export function CustomersDashboard() {
 
                     <section className={card} aria-label="Customers">
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
-                            <h2 className="font-serif text-[30px] text-ink">Your customers</h2>
+                            <h2 className="font-serif text-[32px] leading-10 text-ink">Your customers</h2>
                             <span
                                 className="text-sm text-slate">{data.listings.length === 0 ? "\u2014" : `${customers.length} ${customers.length === 1 ? "customer" : "customers"}`}</span>
                         </div>
@@ -278,7 +217,7 @@ export function CustomersDashboard() {
                             </p>
                         )}
 
-                        <div className="mt-3"><Pagination page={safePage} pages={pages} onChange={changePage}/></div>
+                        <ClientPagination current={safePage} pages={pages} onChange={changePage} label="Customer pages" className="mt-3 py-2" />
                     </section>
 
                     {selected && selectedStats && (
@@ -338,7 +277,7 @@ export function CustomersDashboard() {
 
                     {selected && (
                         <section className={card} aria-label="Customer booking history">
-                            <h2 className="font-serif text-[30px] text-ink">Booking history</h2>
+                            <h2 className="font-serif text-[32px] leading-10 text-ink">Booking history</h2>
                             {selectedBookings.length ? (
                                 <div className="mt-4 min-w-0">
                                     <table className="w-full text-left text-sm">

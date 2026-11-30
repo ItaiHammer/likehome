@@ -5,15 +5,11 @@ import { PAGE_ROUTES } from "@/constants/routes";
 export function RebookButton({
   hotelId,
   hotelName,
-  sample = false,
 }: {
   hotelId?: string | null;
   hotelName: string;
-  sample?: boolean;
 }) {
-  // Local sample bookings have no real listing ID. Direct them to a search,
-  // never to a fabricated /reserve/<id> page.
-  const href = !sample && hotelId
+  const href = hotelId
     ? `/reserve/${encodeURIComponent(hotelId)}`
     : `${PAGE_ROUTES.SEARCH}?${new URLSearchParams({ where: hotelName })}`;
 

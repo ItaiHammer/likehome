@@ -3,10 +3,9 @@
 import { useEffect } from "react";
 import { Toast, useToast, type ToastMessage } from "@/app/_components/Toast";
 
-type CreationKind = "created" | "sample" | null;
+type CreationKind = "created" | null;
 
 const COPY: Record<Exclude<CreationKind, null>, ToastMessage> = {
-  sample: { title: "Sample property created", body: "Saved in this browser only. Your property is not published or bookable." },
   created: { title: "Property created", body: "Your property is now on My listings." },
 };
 

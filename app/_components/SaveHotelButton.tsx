@@ -3,7 +3,7 @@
 import { createContext, useContext, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PAGE_ROUTES } from "@/constants/routes";
-import { isHotelId, shownSaved } from "@/lib/saved-hotels";
+import { isHotelId, savedHotelActionLabel, shownSaved } from "@/lib/saved-hotels";
 import { toggleSavedHotel, useSaveFailure, useSavedHotels } from "./savedHotelsStore";
 import { Toast } from "./Toast";
 
@@ -33,8 +33,8 @@ export function SaveHotelButton({ hotelId, hotelName, saved, className = "" }: S
     const [pending, setPending] = useState(false);
     const isSaved = shownSaved(hearts, hotelId, saved);
     const name = hotelName?.trim() || "this hotel";
-    // The label stays put and aria-pressed says whether it's saved, as toggle buttons should
-    const label = status === "signed-out" ? `Sign in to save ${name}` : `Save ${name}`;
+    // Describe the available action while aria-pressed still exposes the saved state.
+    const label = savedHotelActionLabel(status, isSaved, name);
 
     const signIn = () => {
         const back = `${window.location.pathname}${window.location.search}`;

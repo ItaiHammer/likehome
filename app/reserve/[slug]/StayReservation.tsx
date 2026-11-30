@@ -1011,7 +1011,7 @@ export function StayReservation({
 
       {displayDetails?.description?.trim() && (
         <section className="mt-10 rounded-2xl border border-edge bg-surface p-6 sm:p-8" aria-labelledby="listing-about">
-          <h2 id="listing-about" className="text-2xl font-semibold text-ink">About this property</h2>
+          <h2 id="listing-about" className="font-serif text-[32px] leading-10 text-ink">About this property</h2>
           <p className="mt-3 whitespace-pre-line leading-7 text-slate">{displayDetails.description}</p>
         </section>
       )}
@@ -1047,20 +1047,20 @@ export function StayReservation({
           <aside
               ref={cardRef}
               aria-label="Reserve"
-              className={`scroll-mt-6 rounded-2xl border border-edge bg-surface p-5 sm:p-6 lg:p-7 ${step === "stay" ? "lg:sticky lg:top-6" : ""}`}
+              className={`min-w-0 w-full max-w-full scroll-mt-6 rounded-2xl border border-edge bg-surface p-5 sm:p-6 lg:p-7 ${step === "stay" ? "lg:sticky lg:top-6" : ""}`}
           >
             <div ref={bodyRef}>
               {step === "stay" && (
                   <div className={`space-y-5 ${moved ? "step-in" : ""}`}>
-                    <h2 ref={headingRef} tabIndex={-1} className="sr-only">
+                    <h2 ref={headingRef} tabIndex={-1} className="font-serif text-[32px] leading-10 text-ink outline-none">
                       Your stay
                     </h2>
-                    <div className="flex items-baseline justify-between gap-3">
+                    <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-3">
                       <p>
                         <span className="text-[32px] font-bold leading-10 text-ink">{noFittingRoom ? "—" : money(room.nightly)}</span>
                         {!noFittingRoom && <span className="text-base text-slate"> / night</span>}
                       </p>
-                      <p className="truncate text-sm text-slate">{noFittingRoom ? "No room fits" : displayRoomName(room.name)}</p>
+                      <p className="min-w-0 max-w-full break-words text-right text-sm text-slate">{noFittingRoom ? "No room fits" : displayRoomName(room.name)}</p>
                     </div>
 
               <DateRangePicker
@@ -1094,7 +1094,7 @@ export function StayReservation({
 
                     <div className="flex items-center justify-between gap-3 text-base">
                       <span className="text-slate">Room</span>
-                      <span className="min-w-0 font-semibold text-ink">{noFittingRoom ? "No suitable room" : displayRoomName(room.name)}</span>
+                      <span className="min-w-0 break-words text-right font-semibold text-ink">{noFittingRoom ? "No suitable room" : displayRoomName(room.name)}</span>
                     </div>
 
               {nights > 0 && !noFittingRoom ? (
@@ -1199,7 +1199,7 @@ export function StayReservation({
 
       {propertyOffers.length > 0 && (
         <section className="mt-10 rounded-2xl border border-edge bg-surface p-6 sm:p-8" aria-labelledby="listing-amenities">
-          <h2 id="listing-amenities" className="text-2xl font-semibold text-ink">Amenities</h2>
+          <h2 id="listing-amenities" className="font-serif text-[32px] leading-10 text-ink">Amenities</h2>
           <p className="mt-2 text-sm leading-5 text-slate">
             All amenities listed here are available property-wide. Room-specific amenities appear with each room.
           </p>
@@ -1209,7 +1209,7 @@ export function StayReservation({
 
       {step === "stay" && (
         <section className="mt-12" aria-labelledby="compare-invite">
-          <h2 id="compare-invite" className="font-serif text-[30px] text-ink">Find the best stay for you</h2>
+          <h2 id="compare-invite" className="font-serif text-[32px] leading-10 text-ink">Find the best stay for you</h2>
           <p className="mt-2 text-slate">Compare this property with stays you recently viewed.</p>
           {comparisonRecent.length > 0 ? (
             <ul className="mt-6 grid auto-rows-fr grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">

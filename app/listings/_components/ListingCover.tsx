@@ -27,7 +27,7 @@ export function ListingCover({
   return (
     <div className={`relative shrink-0 overflow-hidden rounded-lg bg-disabled ${className}`}>
       {photo && !failed ? (
-        // Only the bundled sample photos go through Next's image optimizer: next.config lists no remote
+        // Only local photo URLs go through Next's image optimizer: next.config lists no remote
         // image hosts (uploads are on Supabase Storage), and blob: URLs only exist in this browser
         <Image
           src={photo.url}
