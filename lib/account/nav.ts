@@ -29,8 +29,15 @@ const PERSONAL_MENU: NavLink[] = [
   { label: 'Payment methods', href: `${PAGE_ROUTES.MY_BOOKINGS_ACCOUNT}#payment-methods` },
 ]
 
+const BUSINESS_MENU: NavLink[] = [
+  { label: 'Account details', href: PAGE_ROUTES.OWNER_ACCOUNT },
+  { label: 'Customers', href: PAGE_ROUTES.OWNER_CUSTOMERS },
+  { label: 'Messages', href: PAGE_ROUTES.OWNER_MESSAGES },
+  { label: 'Promotions', href: PAGE_ROUTES.OWNER_PROMOTIONS },
+]
+
 export function accountMenuItemsFor(role: ViewerRole): NavLink[] {
   if (role === 'personal') return PERSONAL_MENU
-  const own = accountMenuLinkFor(role)
-  return own ? [own] : []
+  if (role === 'business') return BUSINESS_MENU
+  return []
 }

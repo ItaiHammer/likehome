@@ -44,8 +44,13 @@ test('personal avatar menu follows the rewards Figma: account details, rewards, 
   ])
 })
 
-test('other roles keep their single avatar menu link', () => {
-  assert.deepEqual(accountMenuItemsFor('business'), [MY_LISTINGS])
+test('business avatar menu links to owner dashboard sections and other non-personal roles have none', () => {
+  assert.deepEqual(accountMenuItemsFor('business'), [
+    { label: 'Account details', href: '/property-dashboard/account' },
+    { label: 'Customers', href: '/property-dashboard/customers' },
+    { label: 'Messages', href: '/property-dashboard/messages' },
+    { label: 'Promotions', href: '/property-dashboard/promotions' },
+  ])
   assert.deepEqual(accountMenuItemsFor('unchosen'), [])
   assert.deepEqual(accountMenuItemsFor('unknown'), [])
   assert.deepEqual(accountMenuItemsFor('signed-out'), [])

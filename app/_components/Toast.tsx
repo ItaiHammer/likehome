@@ -39,20 +39,23 @@ export function Toast({ toast, onDismiss, messageKey }: { toast: ToastMessage | 
 }
 
 /** A toast that hides itself after `ms`; `initial` shows one just after mount, once the live region exists */
-export function useToast(ms: number, initial: ToastMessage | null) {
-  const [toast, setToast] = useState<ToastMessage | null>(null);
+export function useToast(ms: number, initial: ToastMessage | null = null) {
+  const [state, setState] = useState<{ toast: ToastMessage | null; key: number }>({ toast: null, key: 0 });
   const first = useRef(initial);
   useEffect(() => {
-    if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), ms);
+    if (!state.toast) return;
+    const timer = window.setTimeout(() => setState((prev) => ({ ...prev, toast: null })), ms);
     return () => window.clearTimeout(timer);
-  }, [toast, ms]);
-  const dismiss = useCallback(() => setToast(null), []);
+  }, [state, ms]);
+  const show = useCallback((next: ToastMessage) => {
+    setState((prev) => ({ toast: next, key: prev.key + 1 }));
+  }, []);
+  const dismiss = useCallback(() => setState((prev) => ({ ...prev, toast: null })), []);
   useEffect(() => {
     const message = first.current;
     if (!message) return;
-    const frame = window.requestAnimationFrame(() => setToast(message));
+    const frame = window.requestAnimationFrame(() => show(message));
     return () => window.cancelAnimationFrame(frame);
-  }, []);
-  return { toast, dismiss };
+  }, [show]);
+  return { toast: state.toast, messageKey: state.key, show, dismiss };
 }
