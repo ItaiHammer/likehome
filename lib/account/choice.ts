@@ -1,4 +1,4 @@
-import { PAGE_ROUTES } from '@/constants/routes'
+import { PAGE_ROUTES, ROUTE_PREFIXES } from '@/constants/routes'
 import type { AccountType } from '@/utils/accounts'
 
 const BASE = 'http://n'
@@ -40,7 +40,11 @@ export function choiceRedirect(pathname: string, search: string): string | null 
 
 function inAreaOf(path: string, type: AccountType): boolean {
   const lower = new URL(path, BASE).pathname.toLowerCase()
-  return lower.startsWith(type === 'personal' ? PAGE_ROUTES.LISTINGS : PAGE_ROUTES.MY_BOOKINGS.toLowerCase())
+  const disallowed = type === 'personal' ? ROUTE_PREFIXES.BUSINESS : ROUTE_PREFIXES.PERSONAL
+  return disallowed.some((prefix) => {
+    const p = prefix.toLowerCase()
+    return lower === p || lower.startsWith(`${p}/`)
+  })
 }
 
 export function afterChoicePath(next: unknown, type: AccountType): string {

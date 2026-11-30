@@ -1,15 +1,17 @@
+import { stayDisplayName } from "@/app/_components/stayDisplayName";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowIcon, Button, Card } from "@/app/_components/ui";
 import { PAGE_ROUTES } from "@/constants/routes";
 import { bookingCode, formatStayDates, money } from "@/lib/bookings";
+import { displayRoomName } from "@/app/reserve/[slug]/roomDisplay";
 import { formatPoints, pointsShortfall, pointsToDollars, shortfallNote, shownPointsParam } from "@/lib/rewards";
 import { countNights } from "@/utils/reservation-logic";
 import { guestToday } from "@/utils/guest-today";
 import { getPaymentsByReservation } from "@/utils/payments";
 import { getPointsBalance } from "@/utils/points";
-import { getPointsUsedOnBooking } from "@/utils/rewards";
+import { getPointsEarnedOnBooking, getPointsUsedOnBooking } from "@/utils/rewards";
 import { getAmountPaid } from "@/utils/transactions";
 import { getHotelStay } from "../../../reserve/[slug]/hotelStay";
 import { HotelPhoto } from "../../_components/HotelPhoto";
@@ -27,15 +29,18 @@ async function loadConfirmation(id: string, today: string) {
   const { userId, reservation: r } = await loadReservation(id, `${PAGE_ROUTES.MY_BOOKINGS}/${id}/confirmed`);
   // A booking whose payment failed is cancelled by /api/checkout, so there's nothing to confirm
   if (r.status === "cancelled") redirect(`${PAGE_ROUTES.MY_BOOKINGS}/${id}`);
-  const [stay, payments, amountPaid, pointsUsed, points] = await Promise.all([
+  const [stay, payments, amountPaid, pointsUsed, pointsEarned, points] = await Promise.all([
     getHotelStay(r.hotel_id),
     getPaymentsByReservation(r.id),
     getAmountPaid(r.id),
     getPointsUsedOnBooking(r.id),
+    getPointsEarnedOnBooking(r.id),
     getPointsBalance(userId),
   ]);
   // The rewards card is extra: if points can't be read, it's left out instead of failing the page
-  const rewards = pointsUsed.error || points.error ? null : { used: pointsUsed.data, balance: points.balance };
+  const rewards = pointsUsed.error || pointsEarned.error || points.error
+    ? null
+    : { used: pointsUsed.data, earned: pointsEarned.data, balance: points.balance };
   // payments.card_number holds only the last 4 digits; there's no card brand column
   const last4 = (payments.data?.[0]?.card_number as string | undefined) ?? null;
   // What was charged, which a later change to the booking doesn't alter (changes aren't charged yet).
@@ -61,7 +66,13 @@ export default async function BookingConfirmedPage(props: PageProps<"/MyBookings
         roomName: sampleData.rooms.find((r) => r.id === sampleData.booking.roomId)?.name ?? null,
         last4: "4242",
         paid: Math.max(0, sampleData.booking.total - pointsToDollars(26850)),
-        rewards: { used: 26850, balance: SAMPLE_BALANCE },
+        rewards: {
+          used: 26850,
+          earned: sampleData.booking.checkOut < today
+            ? Math.floor(Math.max(0, sampleData.booking.total - pointsToDollars(26850)))
+            : 0,
+          balance: SAMPLE_BALANCE,
+        },
       }
     : await loadConfirmation(id, today);
   if (!data) notFound();
@@ -81,12 +92,12 @@ export default async function BookingConfirmedPage(props: PageProps<"/MyBookings
             <path d="M5 12.5l4.5 4.5L19 7.5" />
           </svg>
         </div>
-        <p className="mt-4 text-sm font-semibold uppercase tracking-[0.08em] text-blue-dark">Booking confirmed</p>
+        <p className="mt-4 text-sm font-semibold uppercase tracking-[0.08em] text-blue">Booking confirmed</p>
         <h1 className="mt-2 text-balance break-words font-serif text-[32px] leading-10 text-ink sm:text-[40px] sm:leading-[48px]">
-          You’re going to {booking.hotelName}!
+          You’re going to {stayDisplayName(booking.hotelName)}!
         </h1>
         <p className="mt-2 text-base text-slate">Your booking is saved. You can view or change it any time in My Bookings.</p>
-        <div className="mt-6 inline-flex flex-wrap items-center justify-center gap-x-2 rounded-lg border border-edge bg-paper px-4 py-2">
+        <div className="mt-6 inline-flex flex-wrap items-center justify-center gap-x-2 rounded-lg border border-edge bg-blue/5 px-4 py-2">
           <span className="text-xs font-semibold uppercase tracking-wider text-slate">Confirmation code</span>
           <span className="font-mono text-lg font-bold text-blue-dark">{bookingCode(booking.id)}</span>
         </div>
@@ -106,10 +117,10 @@ export default async function BookingConfirmedPage(props: PageProps<"/MyBookings
         <div className="mt-4 grid gap-6 sm:grid-cols-[12rem_1fr]">
           <HotelPhoto url={booking.photoUrl} priority className="aspect-[4/3] w-full" />
           <div className="min-w-0">
-            <h3 className="break-words text-lg font-semibold text-ink">{booking.hotelName}</h3>
+            <h3 className="break-words text-lg font-semibold text-ink">{stayDisplayName(booking.hotelName)}</h3>
             {booking.location && <p className="text-sm text-slate">{booking.location}</p>}
             <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-edge pt-4 text-sm">
-              {roomName && <Detail label="Room type" value={roomName} />}
+              {roomName && <Detail label="Room type" value={displayRoomName(roomName)} />}
               <Detail label="Dates" value={formatStayDates(booking.checkIn, booking.checkOut)} />
               <Detail label="Nights" value={`${nights} ${nights === 1 ? "night" : "nights"}`} />
               <Detail label="Guests" value={`${booking.guests} ${booking.guests === 1 ? "guest" : "guests"}`} />
@@ -145,6 +156,7 @@ export default async function BookingConfirmedPage(props: PageProps<"/MyBookings
       {rewards && (
         <RewardsUsed
           used={rewards.used}
+          earned={rewards.earned}
           balance={rewards.balance}
           shortfall={pointsShortfall(shownPointsParam(shownParam), rewards.used)}
           paid={paid}
@@ -163,14 +175,20 @@ export default async function BookingConfirmedPage(props: PageProps<"/MyBookings
 }
 
 // Figma frame 07's "Your rewards" card, without "You'll earn": checkout_reservation records points spent, nothing records points earned yet
-function RewardsUsed({ used, balance, shortfall, paid, href }: { used: number; balance: number; shortfall: number; paid: number | null; href: string }) {
+function RewardsUsed({ used, earned, balance, shortfall, paid, href }: { used: number; earned: number; balance: number; shortfall: number; paid: number | null; href: string }) {
   return (
     <Card as="section" tone="tint" className="mt-6">
-      <p className="text-sm font-semibold uppercase tracking-[0.08em] text-blue-dark">Your rewards</p>
+      <p className="text-sm font-semibold uppercase tracking-[0.08em] text-blue">Your rewards</p>
       <h2 className="mt-2 font-serif text-[28px] leading-9 text-ink">
         {used > 0 ? `You saved ${money(pointsToDollars(used))} with points` : "Your points"}
       </h2>
       <dl className="mt-4 space-y-2 text-base">
+        {earned > 0 && (
+          <div className="flex justify-between gap-4">
+            <dt className="text-ink">Points earned from this stay</dt>
+            <dd className="font-semibold text-ink">+{formatPoints(earned)}</dd>
+          </div>
+        )}
         {used > 0 && (
           <div className="flex justify-between gap-4">
             <dt className="text-ink">Points used on this stay</dt>

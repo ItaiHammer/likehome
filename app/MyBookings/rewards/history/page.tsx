@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Pagination } from "@/app/_components/Pagination";
-import { ArrowIcon, Card } from "@/app/_components/ui";
+import { ArrowIcon, Card, filterChipClass } from "@/app/_components/ui";
 import { PAGE_ROUTES } from "@/constants/routes";
 import { HISTORY_PAGE_SIZE, historyFilter, historyPage, matchesFilter, pageCount, type HistoryFilter } from "@/lib/rewards";
 import { getRewardsHistory } from "@/utils/rewards";
@@ -67,12 +67,12 @@ export default async function RewardsHistoryPage(props: PageProps<"/MyBookings/r
 
       <Link
         href={`${PAGE_ROUTES.REWARDS}${showSample ? "?sample" : ""}`}
-        className="group inline-flex items-center gap-1 text-base font-semibold text-ink"
+        className="group inline-flex items-center gap-1 text-base font-semibold text-blue hover:text-blue-dark"
       >
         <ArrowIcon className="h-4 w-4 -scale-x-100 transition-transform duration-200 group-hover:-translate-x-1" />
         Back to rewards
       </Link>
-      <p className="mt-4 text-sm font-semibold uppercase tracking-[0.08em] text-ink">Your rewards</p>
+      <p className="mt-4 text-sm font-semibold uppercase tracking-[0.08em] text-blue">Your rewards</p>
       <h1 className="mt-2 font-serif text-[40px] leading-[48px] text-ink sm:text-[48px] sm:leading-[56px]">Rewards history</h1>
       <p className="mt-2 text-base text-slate">See how you’ve earned and used your points.</p>
 
@@ -83,9 +83,7 @@ export default async function RewardsHistoryPage(props: PageProps<"/MyBookings/r
               key={value}
               href={historyHref(value, 1, showSample)}
               aria-current={filter === value ? "page" : undefined}
-              className={`inline-flex h-[35px] min-w-[60px] items-center justify-center rounded-control px-4 text-base transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue ${
-                filter === value ? "bg-blue text-on-blue" : "border border-edge text-ink hover:border-blue"
-              }`}
+              className={filterChipClass(filter === value)}
             >
               {label}
             </Link>

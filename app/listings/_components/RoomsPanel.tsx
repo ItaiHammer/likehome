@@ -1,6 +1,6 @@
 import { Button } from "@/app/_components/ui";
 import { formatPrice, plural } from "@/lib/listing-display";
-import { MAX_ROOMS, type RoomForm as RoomFormValues, type RoomFormErrors } from "@/lib/validation/listing";
+import { MAX_ROOMS, type RoomFormErrors, type RoomTextField } from "@/lib/validation/listing";
 import type { ListingRoom } from "@/types/listing";
 import type { RoomEditor } from "./editor-state";
 import { PanelHeading } from "./PanelHeading";
@@ -10,7 +10,7 @@ type Props = {
   rooms: ListingRoom[];
   editor: RoomEditor | null;
   onOpen: (room?: ListingRoom) => void;
-  onChange: (field: keyof RoomFormValues, value: string) => void;
+  onChange: (field: RoomTextField, value: string) => void;
   onInvalid: (errors: RoomFormErrors) => void;
   onApply: (room: ListingRoom) => void;
   onCancel: () => void;
@@ -49,6 +49,7 @@ export function RoomsPanel({ rooms, editor, onOpen, onChange, onInvalid, onApply
           </Button>
         }
       />
+      <p className="mt-3 text-sm text-slate"><span className="font-semibold text-ink">Required:</span> At least one room type.</p>
       {atLimit && <p className="mt-4 text-sm text-slate">Listings can have up to {MAX_ROOMS} room types.</p>}
       {rooms.length === 0 ? (
         <p className="mt-8 text-slate">No rooms yet. Add the room types guests can book.</p>

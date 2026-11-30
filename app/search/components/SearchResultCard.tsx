@@ -1,5 +1,8 @@
+import { stayDisplayName } from "@/app/_components/stayDisplayName";
 import Link from "next/link";
 import { SaveHotelButton } from "@/app/_components/SaveHotelButton";
+import { cardLiftClass, photoZoomClass } from "@/app/_components/ui";
+import { hotelLocation } from "@/lib/comparison";
 
 export type PriceStatus = "checking" | "needs-dates" | "sold-out" | "unavailable";
 
@@ -15,6 +18,8 @@ export type HotelSearchResult = {
   min_price?: number | string | null;
   max_capacity?: number | string | null;
   available_rooms?: number | string | null;
+  /** Number of listed room types, not a date-specific availability claim. */
+  room_options?: number | string | null;
   rating?: number | string | null;
   tags?: string[] | null;
   num_beds?: number | string | null;
@@ -58,36 +63,48 @@ function UsersIcon() {
 }
 
 function formatLocation(stay: HotelSearchResult) {
-  const pieces = [stay.city, stay.region, stay.country].filter(Boolean);
-  return pieces.length ? pieces.join(", ") : stay.address || "Location available at booking";
+  return hotelLocation(stay) || stay.address || "Location available at booking";
 }
 
 function asNumber(value: HotelSearchResult["min_price"]) {
+  if (value === null || value === undefined || value === "") return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 }
 
 // `search` is the current search's query string: the stay page opens on a room that matches it, and its
-// Back to stays link returns here. `headingLevel` h3 fits the card under a section's h2 (the home page)
+// Back to stays link returns here. `headingLevel` h3 fits the card under a section's h2 (the home page).
+// `compactOnPhones` drops the description and the guest and room chips below sm, for a sideways row of cards
 export function SearchResultCard({
   stay,
   eager = false,
   search = "",
   headingLevel: Heading = "h2",
+  businessAccount = false,
+  hideDescription = false,
+  compactOnPhones = false,
+  initiallySaved = false,
+  showFavorites = true,
 }: {
   stay: HotelSearchResult;
   eager?: boolean;
   search?: string;
   headingLevel?: "h2" | "h3";
+  businessAccount?: boolean;
+  hideDescription?: boolean;
+  compactOnPhones?: boolean;
+  initiallySaved?: boolean;
+  showFavorites?: boolean;
 }) {
   const photo = stay.photo_urls?.find(Boolean);
   const price = asNumber(stay.min_price);
   const capacity = asNumber(stay.max_capacity);
   const availableRooms = asNumber(stay.available_rooms);
-  const rating = asNumber(stay.rating);
+  const roomOptions = asNumber(stay.room_options);
   // A LiteAPI hotel that isn't saved yet opens by its LiteAPI id
   const slug = stay.id ?? stay.liteapi_id;
   const href = slug ? `/reserve/${slug}${search ? `?${search}` : ""}` : null;
+  const phoneHidden = compactOnPhones ? " max-sm:hidden" : "";
 
   const media = photo ? (
     // A plain <img> so photos below the fold can lazy-load: next.config doesn't list image hosts yet.
@@ -97,7 +114,7 @@ export function SearchResultCard({
       alt={`${stay.name ?? "Stay"} photo`}
       loading={eager ? "eager" : "lazy"}
       decoding="async"
-      className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.025]"
+      className={`absolute inset-0 h-full w-full object-cover ${photoZoomClass}`}
     />
   ) : (
       <div className="absolute inset-0 flex items-center justify-center bg-[radial-gradient(circle_at_30%_30%,rgba(68,115,181,0.22),transparent_38%),linear-gradient(145deg,rgba(68,115,181,0.12),rgba(68,115,181,0.03))]">
@@ -106,21 +123,18 @@ export function SearchResultCard({
   );
 
   return (
-      <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-edge bg-surface shadow-[0_18px_45px_-34px_rgba(7,13,47,0.45)] transition-transform duration-200 hover:-translate-y-0.5">
+      <article className={`group relative flex flex-col overflow-hidden rounded-2xl border border-edge bg-surface shadow-[0_18px_45px_-34px_rgba(7,13,47,0.45)] ${cardLiftClass}`}>
+        {href && <Link href={href} aria-label={`View ${stay.name || "stay"}`} className="absolute inset-0 z-10 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue" />}
         <div className="relative aspect-[16/10] overflow-hidden bg-blue/10">
-          {href ? (
-              <Link href={href} tabIndex={-1} aria-hidden className="relative block h-full w-full">
-                {media}
-              </Link>
-          ) : (
-              media
-          )}
+          {media}
 
-          {/* Save/Heart Button overlaid on top-right of image container */}
-          {stay.id && (
+          {/* Account-based favorites from dev; only database hotels can be saved. */}
+          {stay.id && !businessAccount && showFavorites && (
               <SaveHotelButton
                   hotelId={stay.id}
-                  className="absolute top-3 right-3 z-10"
+                  hotelName={stay.name}
+                  saved={initiallySaved}
+                  className="absolute top-3 right-3 z-20"
               />
           )}
         </div>
@@ -129,39 +143,30 @@ export function SearchResultCard({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <Heading className="truncate text-lg font-semibold text-ink">
-                {stay.name || "LikeHome stay"}
+                {stayDisplayName(stay.name || "LikeHome stay")}
               </Heading>
               <p className="mt-1 flex items-start gap-1.5 text-sm leading-5 text-slate">
                 <PinIcon />
                 <span>{formatLocation(stay)}</span>
               </p>
             </div>
-            {rating !== null && (
-              <span className="shrink-0 rounded-full bg-blue/10 px-2.5 py-1 text-xs font-semibold text-blue-dark">
-                ★ {rating.toFixed(1)}
-              </span>
-            )}
+
           </div>
-        {stay.description && <p className="mt-4 line-clamp-2 text-sm leading-6 text-slate">{stay.description}</p>}
-        {stay.tags && stay.tags.length > 0 && (
-          <div className="mt-4 flex flex-wrap gap-1.5">
-            {stay.tags.slice(0, 3).map((tag) => (
-              <span key={tag} className="rounded-full border border-blue/20 bg-blue/5 px-2.5 py-1 text-xs font-medium text-blue-dark">
-                {tag}
-              </span>
-            ))}
-          </div>
+        {!hideDescription && (
+          <p className={`mt-4 min-h-12 line-clamp-2 text-sm leading-6 text-slate${phoneHidden}`}>
+            {stay.description?.trim() || "Explore room options and property details."}
+          </p>
         )}
 
-        <div className="mt-4 flex flex-wrap gap-2 text-xs font-medium text-slate">
+        <div className={`mt-4 flex min-h-8 flex-wrap content-start gap-2 text-xs font-medium text-slate${phoneHidden}`}>
           {capacity !== null && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-paper/40 px-2.5 py-1.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-blue/5 px-2.5 py-1.5">
               <UsersIcon /> Up to {capacity} guests
             </span>
           )}
-          {availableRooms !== null && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-paper/40 px-2.5 py-1.5">
-              <BedIcon /> {availableRooms} available
+          {(availableRooms !== null || roomOptions !== null) && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-blue/5 px-2.5 py-1.5">
+              <BedIcon /> {availableRooms !== null ? `${availableRooms} available` : `${roomOptions} room ${roomOptions === 1 ? "type" : "types"}`}
             </span>
           )}
         </div>
@@ -183,12 +188,7 @@ export function SearchResultCard({
               </div>
             )}
             {href ? (
-              <Link
-                href={href}
-                className="rounded-control text-sm font-semibold text-blue hover:text-blue-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue"
-              >
-                View stay<span className="sr-only"> at {stay.name || "this hotel"}</span>
-              </Link>
+              <span className="rounded-control text-sm font-semibold text-blue group-hover:text-blue-dark">View stay</span>
             ) : (
               <span className="text-sm font-semibold text-slate">Sample stay</span>
             )}
