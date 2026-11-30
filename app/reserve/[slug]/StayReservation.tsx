@@ -913,7 +913,7 @@ export function StayReservation({
                       </span>
                       <span className="mt-1 block text-slate">
                         {insured
-                          ? `Full refund of your stay if you cancel before check-in. The ${money(CANCEL_INSURANCE_PREMIUM)} fee isn’t refunded.`
+                          ? `Full point refund of your stay if you cancel before check-in. The ${money(CANCEL_INSURANCE_PREMIUM)} fee isn’t refunded.`
                           : "Without it, you can still cancel before check-in, but there’s no refund."}
                       </span>
                     </span>

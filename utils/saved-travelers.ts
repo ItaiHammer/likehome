@@ -101,13 +101,14 @@ export async function saveAccountDetails(accountId: string, details: AccountDeta
   const cookieStore = await cookies();
   const supabase = createClient(cookieStore);
 
-  const { data: existing, error: findError } = await supabase
+  const { data: travelers, error: findError } = await supabase
     .from("saved_travelers")
-    .select("id")
+    .select("id, is_default")
     .eq("account_id", accountId)
-    .eq("is_default", true)
-    .maybeSingle();
+    .order("is_default", { ascending: false })
+    .order("created_at", { ascending: false });
   if (findError) return { data: null, error: findError };
+  const existing = travelers?.[0];
 
   if (existing) {
     const { data, error } = await supabase
@@ -116,7 +117,15 @@ export async function saveAccountDetails(accountId: string, details: AccountDeta
       .eq("id", existing.id)
       .select()
       .single();
-    return { data, error };
+    if (error || !data) return { data, error };
+    if (!existing.is_default) {
+      const { error: defaultError } = await supabase.rpc(
+        "set_default_saved_traveler",
+        { p_id: existing.id }
+      );
+      if (defaultError) return { data: null, error: defaultError };
+    }
+    return { data, error: null };
   }
 
   const { data: account, error: accountError } = await supabase

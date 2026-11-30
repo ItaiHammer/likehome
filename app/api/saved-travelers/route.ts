@@ -10,7 +10,7 @@ export async function GET() {
 
   const { data, error } = await getSavedTravelersByAccount(userId)
   if (error) return Response.json({ error: 'Could not load account details.' }, { status: 500 })
-  return Response.json({ traveler: data?.find((t) => t.is_default) ?? null })
+  return Response.json({ traveler: data?.find((t) => t.is_default) ?? data?.[0] ?? null })
 }
 
 export async function PATCH(request: Request) {
