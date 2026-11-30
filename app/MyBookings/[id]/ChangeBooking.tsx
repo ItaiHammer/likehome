@@ -55,7 +55,6 @@ export function ChangeBooking({
   booking,
   rooms: listedRooms,
   otherStays,
-  sample = false,
   hotelId,
   bookedWindow,
   listingPhotos = [],
@@ -69,8 +68,6 @@ export function ChangeBooking({
   rooms: Room[];
   /** The guest's bookings at other hotels, which the new dates can't overlap */
   otherStays: OtherStay[];
-  /** Dev-only sample booking: changes are shown, never saved */
-  sample?: boolean;
   /** For looking up booked nights after the page's ~400-day window */
   hotelId?: string;
   bookedWindow?: BookedWindow;
@@ -109,7 +106,6 @@ export function ChangeBooking({
   const [addedRooms, setAddedRooms] = useState<Room[]>([]);
   const [pricingOff, setPricingOff] = useState(false);
   const request = useRef<AbortController | null>(null);
-  const sampleTimer = useRef<number | undefined>(undefined);
   const cardRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const lastDone = useRef(done);
@@ -134,7 +130,7 @@ export function ChangeBooking({
   // Rooms other guests hold on the new dates show as unavailable (audit retest). Dates after the
   // page's ~400-day lookup are looked up for their exact nights. Those and a live quote's rooms both
   // count this booking's own nights again, so they come off every time.
-  const { rows: extraNights, lookingUp } = useBookedNightsLookup(hotelId ?? "", bookedWindow, checkIn, checkOut, !!hotelId && !sample);
+  const { rows: extraNights, lookingUp } = useBookedNightsLookup(hotelId ?? "", bookedWindow, checkIn, checkOut, !!hotelId);
   const known = mergeBookedNights(priced, extraNights);
   const mine = withoutStay(known, booking.roomId, booking.checkIn, booking.checkOut);
   const rooms = markBookedRooms(mine, checkIn, checkOut);
@@ -151,7 +147,7 @@ export function ChangeBooking({
   const total = room ? priceFor(room) : 0;
   const difference = Math.round((total - current.total) * 100) / 100;
   const maxGuests = Math.max(1, ...rooms.map((r) => r.sleeps));
-  const backHref = sample ? `${PAGE_ROUTES.MY_BOOKINGS}?sample` : PAGE_ROUTES.MY_BOOKINGS;
+  const backHref = PAGE_ROUTES.MY_BOOKINGS;
 
   // Moving between the form and the saved view: bring the card into view and focus its heading
   useEffect(() => {
@@ -164,7 +160,6 @@ export function ChangeBooking({
   useEffect(
     () => () => {
       request.current?.abort();
-      window.clearTimeout(sampleTimer.current);
     },
     [],
   );
@@ -210,7 +205,7 @@ export function ChangeBooking({
         offers={listingOffers}
         goodFor={listingGoodFor}
         rooms={listedRooms}
-        allowFavorite={!sample && Boolean(booking.hotelId)}
+        allowFavorite={Boolean(booking.hotelId)}
       />
     );
   }
@@ -253,12 +248,6 @@ export function ChangeBooking({
     setDatesOpen(false);
     setSaving(true);
     const next = { checkIn, checkOut, guests, children, roomId, total };
-
-    if (sample) {
-      window.clearTimeout(sampleTimer.current);
-      sampleTimer.current = window.setTimeout(() => finish(next), 700);
-      return;
-    }
 
     request.current?.abort();
     const controller = new AbortController();
@@ -305,7 +294,7 @@ export function ChangeBooking({
     <>
       <BookingIntro booking={booking} backHref={backHref} />
       <PhotoGallery stayName={booking.hotelName} photos={listingPhotos.length ? listingPhotos : booking.photoUrl ? [booking.photoUrl] : []} />
-      <BookingPropertyHeading booking={booking} listingType={listingType} allowFavorite={!sample && Boolean(booking.hotelId)} />
+      <BookingPropertyHeading booking={booking} listingType={listingType} allowFavorite={Boolean(booking.hotelId)} />
       {listingDescription.trim() && (
         <section className="mt-10 rounded-2xl border border-edge bg-surface p-6 sm:p-8">
           <h2 className="font-serif text-[32px] leading-10 text-ink">About this property</h2>
@@ -448,23 +437,17 @@ export function ChangeBooking({
                 )}
               </button>
               <p className="text-center text-sm text-slate">
-                {bookingChangePaymentNote({ changed, difference, hasInsurance: booking.hasInsurance === true, sample })}
+                {bookingChangePaymentNote({ changed, difference, hasInsurance: booking.hasInsurance === true })}
               </p>
             </div>
           ) : (
             <div className="space-y-5">
               <div>
                 <h2 ref={headingRef} tabIndex={-1} className="text-[32px] font-bold leading-10 text-ink outline-none">
-                  {sample ? "That was a sample booking." : "Your booking is updated."}
+                  Your booking is updated.
                 </h2>
                 <p className="mt-2 text-base text-slate">
-                  {sample ? (
-                    "Nothing was saved. Sign in to change your real bookings."
-                  ) : (
-                    <>
-                      Booking <span className="font-semibold text-ink">{bookingCode(booking.id)}</span> now has these details.
-                    </>
-                  )}
+                  Booking <span className="font-semibold text-ink">{bookingCode(booking.id)}</span> now has these details.
                 </p>
               </div>
               <StayDetails roomName={displayRoomName(room.name)} stay={current} />

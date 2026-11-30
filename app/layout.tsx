@@ -3,7 +3,6 @@ import { DM_Serif_Display, Inter } from "next/font/google";
 import { getViewer } from "@/utils/viewer";
 import { AccountTypeRetryNotice } from "./_components/AccountTypeRetry";
 import { ChoiceGate } from "./_components/ChoiceGate";
-import { DevRoleSwitch } from "./_components/DevRoleSwitch";
 import { HeartsAccess, SaveFailureAnnouncer } from "./_components/SaveHotelButton";
 import { SiteFooter, SiteHeader } from "./_components/SiteChrome";
 import { TimeZoneCookie } from "./_components/TimeZoneCookie";
@@ -66,9 +65,6 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         </div>
         <SiteFooter />
         <SaveFailureAnnouncer />
-        {process.env.NODE_ENV === "development" && (
-          <DevRoleSwitch devRole={viewer.devRole} realType={viewer.realType} readFailed={viewer.readFailed} signedIn={viewer.role !== "signed-out"} />
-        )}
       </body>
     </html>
   );

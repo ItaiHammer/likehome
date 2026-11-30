@@ -44,7 +44,6 @@ export default async function PromotionsPage() {
         ownerId={user?.id ?? ""}
         initialProperties={properties}
         listingsError={listingsError}
-        isDevelopment={process.env.NODE_ENV === "development"}
       />
     </PropertyDashboardShell>
   );

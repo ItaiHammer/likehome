@@ -1,7 +1,6 @@
 import { useRef, useState } from "react";
 import { Button } from "@/app/_components/ui";
 import { MAX_PHOTOS } from "@/lib/validation/listing";
-import { SAMPLE_PHOTOS } from "@/mocks/sample-photos";
 import type { ListingPhoto } from "@/types/listing";
 import { ListingCover } from "./ListingCover";
 import { PanelHeading } from "./PanelHeading";
@@ -29,11 +28,10 @@ function captionFromFileName(name: string) {
   return (words.charAt(0).toUpperCase() + words.slice(1)).slice(0, 80) || "New photo";
 }
 
-// The Photos tab: the gallery, the sample-photo picker, the "Cover photo updated" confirmation, or uploads in progress.
+// The Photos tab: property uploads, the gallery, cover-photo confirmation, and upload progress.
 export function PhotosPanel({ photos, instantPhotos = false, uploads, onStartUploads, onRetryUpload, onRemoveUpload, onMakeCover, onMove, onRemove }: Props) {
   // Coming back to this tab mid-upload shows the uploads again
   const [view, setView] = useState<View>({ kind: uploads.length > 0 ? "uploads" : "gallery" });
-  const [picked, setPicked] = useState<string[]>([]); // sample photo URLs chosen in the picker
   const [skipped, setSkipped] = useState<string | null>(null); // message about files that weren't images
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -43,7 +41,6 @@ export function PhotosPanel({ photos, instantPhotos = false, uploads, onStartUpl
     const added = items.slice(0, spaceLeft);
     if (added.length === 0) return;
     onStartUploads(added);
-    setPicked([]);
     setView({ kind: instantPhotos ? "gallery" : "uploads" });
   }
 
@@ -59,15 +56,6 @@ export function PhotosPanel({ photos, instantPhotos = false, uploads, onStartUpl
       setSkipped(null);
     }
     startUploads(images.map((file) => ({ source: file, caption: captionFromFileName(file.name) })));
-  }
-
-  function addSamples() {
-    setSkipped(null);
-    startUploads(SAMPLE_PHOTOS.filter((sample) => picked.includes(sample.url)).map((s) => ({ source: s.url, caption: s.caption })));
-  }
-
-  function togglePicked(url: string) {
-    setPicked((list) => (list.includes(url) ? list.filter((u) => u !== url) : [...list, url]));
   }
 
   const skippedNotice = skipped && (
@@ -89,55 +77,12 @@ export function PhotosPanel({ photos, instantPhotos = false, uploads, onStartUpl
     return (
       <>
         {picker}
-        <PanelHeading title="Add photos" subtitle="Choose sample photos or upload pictures from your computer." />
-        <ul className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-          {SAMPLE_PHOTOS.map((sample) => {
-            const selected = picked.includes(sample.url);
-            return (
-              <li key={sample.url}>
-                <button
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => togglePicked(sample.url)}
-                  className={`group relative block w-full rounded-lg text-left outline-offset-2 focus-visible:outline-2 focus-visible:outline-blue ${
-                    selected ? "ring-3 ring-blue" : ""
-                  }`}
-                >
-                  <ListingCover photo={{ id: sample.url, ...sample }} sizes="250px" zoom className="aspect-[16/10] w-full" />
-                  {selected && (
-                    <span className="absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-full bg-blue text-on-blue" aria-hidden>
-                      <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M5.5 10.5l3 3 6-7" />
-                      </svg>
-                    </span>
-                  )}
-                  <span className="mt-2 block text-sm text-ink">{sample.caption}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <PanelHeading title="Add photos" subtitle="Upload photos of your property from your computer." />
         <div className="mt-8 flex flex-wrap gap-3">
-          <Button onClick={addSamples} disabled={picked.length === 0}>
-            {picked.length > 1 ? `Add ${picked.length} photos` : "Add photo"}
-          </Button>
-          <Button variant="secondary" onClick={() => fileInput.current?.click()}>
-            Upload from your computer
-          </Button>
-          <Button
-            variant="ghost"
-            onClick={() => {
-              setPicked([]);
-              setView({ kind: "gallery" });
-            }}
-          >
-            Cancel
-          </Button>
+          <Button onClick={() => fileInput.current?.click()}>Upload photos</Button>
+          <Button variant="secondary" onClick={() => setView({ kind: "gallery" })}>Cancel</Button>
         </div>
         {skippedNotice}
-        {spaceLeft < picked.length && (
-          <p className="mt-4 text-sm text-slate">Only the first {spaceLeft} will be added: listings can have up to {MAX_PHOTOS} photos.</p>
-        )}
       </>
     );
   }
@@ -259,7 +204,7 @@ export function PhotosPanel({ photos, instantPhotos = false, uploads, onStartUpl
                   </div>
                 </li>
               ))}
-              {canAdd && <li>{addTile("aspect-[16/10]", "Add photos", "From samples or your computer", "hidden lg:block")}</li>}
+              {canAdd && <li>{addTile("aspect-[16/10]", "Add photos", "Upload photos from your computer", "hidden lg:block")}</li>}
             </ul>
           )}
           <p className="mt-8 text-sm text-slate">Use each photo&apos;s ••• menu to make it the cover, reorder it or remove it.</p>

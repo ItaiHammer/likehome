@@ -2,11 +2,6 @@
 import {ClientPagination} from "@/app/_components/ClientPagination";
 
 import {useEffect, useMemo, useState, type FormEvent} from "react";
-import {
-    previewProperties,
-    previewRecipientsByHotel,
-    previewSentMessages,
-} from "./mockOwnerMessages";
 import Link from "next/link";
 import {PropertyPicker} from "../_components/PropertyPicker";
 
@@ -96,55 +91,6 @@ function shortTime(value: string, now: number) {
     return `${Math.floor(days / 365)}y`;
 }
 
-// Extra fictional messages for pagination testing only.
-function initialPreviewMessages(): Message[] {
-    const extra: Message[] = Array.from(
-        {length: 75},
-        (_, index) => {
-            const number = index + 1;
-            const harbor = index % 2 === 0;
-
-            const hotelId = harbor
-                ? "mock-harbor-house"
-                : "mock-pacific-terrace";
-
-            const hotelName = harbor
-                ? "Harbor House"
-                : "Pacific Terrace";
-
-            const recipientId = harbor
-                ? index % 4 === 0
-                    ? "mock-sarah"
-                    : "mock-daniel"
-                : "mock-maya";
-
-            const createdAt = new Date(
-                Date.UTC(2026, 9, 30 - index, 10)
-            ).toISOString();
-
-            return {
-                id: `mock-page-message-${number}`,
-                hotel_id: hotelId,
-                recipient_id: recipientId,
-                subject: `Sample message ${number}: Your stay at ${hotelName}`,
-                body:
-                    `This is a fictional message from ${hotelName}, created to test the inbox and pagination.\n\n` +
-                    "No message was sent to a real traveler.",
-                created_at: createdAt,
-                read_at:
-                    index % 3 === 0
-                        ? new Date(
-                            Date.UTC(2026, 9, 30 - index, 12)
-                        ).toISOString()
-                        : null,
-                hotels: {name: hotelName},
-            };
-        }
-    );
-
-    return [...previewSentMessages, ...extra];
-}
-
 async function getApi<T>(
     response: Response
 ): Promise<T> {
@@ -178,6 +124,11 @@ async function getApi<T>(
     return payload.data;
 }
 
+// No sample records are exposed in the final owner dashboard.
+const previewProperties: Hotel[] = [];
+const previewRecipientsByHotel: Record<string, HotelRecipient[]> = {};
+const previewSentMessages: Message[] = [];
+
 export function OwnerMessagesDashboard({
                                            hotels,
                                            initialView = "sent",
@@ -185,12 +136,11 @@ export function OwnerMessagesDashboard({
     hotels: Hotel[];
     initialView?: View;
 }) {
-    const [preview, setPreview] = useState(false);
+    const preview = false;
 
     const [now] = useState(() => Date.now());
 
-    const [previewSent, setPreviewSent] =
-        useState<Message[]>(initialPreviewMessages);
+    const [previewSent, setPreviewSent] = useState<Message[]>([]);
 
     const [sent, setSent] = useState<Message[]>([]);
 
@@ -663,42 +613,6 @@ export function OwnerMessagesDashboard({
 
     return (
         <div className="relative w-full min-w-0 space-y-5 font-sans">
-            {process.env.NODE_ENV === "development" && (
-                <div className="flex flex-wrap items-center gap-3">
-                    <button
-                        type="button"
-                        className={button}
-                        onClick={() => {
-                            const next = !preview;
-
-                            setPreview(next);
-                            setLoading(
-                                !next && hotels.length > 0
-                            );
-                            setError("");
-                            setToast(null);
-                            setSelectedHotelId("");
-                            setComposeHotelId("");
-                            setSelectedMessageId(null);
-                            setView("sent");
-                            setPage(1);
-                            setReadFilter("all");
-                            setSelectedRecipientKeys([]);
-                        }}
-                    >
-                        {preview
-                            ? "Return to live data"
-                            : "Preview sample data"}
-                    </button>
-
-                    {preview && (
-                        <span className="text-xs text-slate">
-              SAMPLE DATA — local preview only (not saved)
-            </span>
-                    )}
-                </div>
-            )}
-
             {properties.length === 0 ? (
                 <section className="rounded-lg border border-edge bg-surface p-5 sm:p-6">
                     <h2 className="font-serif text-2xl text-ink">

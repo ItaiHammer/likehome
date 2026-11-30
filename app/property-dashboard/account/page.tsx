@@ -52,7 +52,6 @@ export default async function OwnerAccountPage() {
         listingsCount={listingsCount}
         summary={summary}
         loadFailed={loadFailed}
-        isDevelopment={process.env.NODE_ENV === "development"}
       />
     </PropertyDashboardShell>
   );

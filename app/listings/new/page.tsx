@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default async function NewListingPage(
     props: PageProps<"/listings/new">
 ) {
-    const {tab, sample, preview} = await props.searchParams;
+    const {tab, preview} = await props.searchParams;
 
     const user = await getCurrentUser();
 
@@ -24,15 +24,10 @@ export default async function NewListingPage(
     if (viewer.role === "unchosen") redirect(PAGE_ROUTES.ACCOUNT_TYPE);
     if (viewer.role !== "business") redirect(PAGE_ROUTES.AUTHORIZATION_ERROR);
 
-    const sampleMode =
-        process.env.NODE_ENV === "development" &&
-        sample === "1";
-
     return (
         <PropertyEditor
             initialTab={toEditorTab(tab)}
             initialPreview={preview === "1"}
-            sampleMode={sampleMode}
         />
     );
 }

@@ -22,7 +22,7 @@ mock.module('@/utils/user', { namedExports: { getUserId: async () => ({ supabase
 mock.module('@/utils/reservations', { namedExports: { cancelReservation } })
 
 const { cancelBooking } = await import('../app/MyBookings/actions.ts')
-const { getSampleBookings, getSampleQuote } = await import('../app/MyBookings/sampleBookings.ts')
+const { getSampleBookings, getSampleQuote } = await import('../tests/fixtures/sampleBookings.ts')
 
 const ID = '48291c0e-7a3d-4f55-9b1e-2c6d8e0f4a17'
 const TRY_AGAIN = 'We couldn’t cancel your reservation. Try again.'

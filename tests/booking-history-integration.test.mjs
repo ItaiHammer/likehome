@@ -15,7 +15,7 @@ test('booking details and confirmation use the saved insurance flag', () => {
   assert.match(source('app/MyBookings/[id]/booking.ts'), /hasInsurance:\s*r\.has_insurance === true/)
   assert.match(source('app/MyBookings/[id]/ChangeBooking.tsx'), /booking\.hasInsurance/)
   assert.match(source('app/MyBookings/[id]/confirmed/page.tsx'), /booking\.hasInsurance/)
-  assert.match(source('app/MyBookings/sampleBookings.ts'), /hasInsurance: b\.hasInsurance === true/)
+  assert.match(source('tests/fixtures/sampleBookings.ts'), /hasInsurance: b\.hasInsurance === true/)
 })
 
 test('change-booking copy reflects charge and insured vs uninsured reduction behavior', () => {

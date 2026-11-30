@@ -64,7 +64,6 @@ test('No sitewide coming-soon footer message remains', () => {
   assert.doesNotMatch(read('app/_components/SiteChrome.tsx'), /pages coming soon/);
 });
 
-test('Demo-only role selector and sample data are not removed in the UI cleanup', () => {
-  assert.match(read('app/layout.tsx'), /DevRoleSwitch/);
-  assert.ok(fs.existsSync(path.join(root, 'app/listings/mock/data.ts')));
+test('The final product does not mount a developer role switch', () => {
+  assert.doesNotMatch(read('app/layout.tsx'), /DevRoleSwitch/);
 });

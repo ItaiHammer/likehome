@@ -3,7 +3,7 @@ import {ClientPagination} from "@/app/_components/ClientPagination";
 
 import {useEffect, useMemo, useState} from "react";
 import type {HotelCustomerHistory} from "@/lib/hotel-customers";
-import {customerFromBookings, sampleHistory} from "./mockCustomerData";
+import {customerFromBookings} from "@/lib/customer-stats";
 import {PropertyPicker} from "../_components/PropertyPicker";
 
 const PAGE_SIZE = 10;
@@ -23,7 +23,6 @@ function date(value: string | null) {
 }
 
 export function CustomersDashboard() {
-    const [demo, setDemo] = useState(false);
     const [property, setProperty] = useState("");
     const [query, setQuery] = useState("");
     const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -35,7 +34,6 @@ export function CustomersDashboard() {
     const [retry, setRetry] = useState(0);
 
     useEffect(() => {
-        if (demo) return;
         const controller = new AbortController();
         const url = property
             ? `/api/listings/customers?hotel=${encodeURIComponent(property)}`
@@ -56,7 +54,7 @@ export function CustomersDashboard() {
             }
         })();
         return () => controller.abort();
-    }, [demo, property, retry]);
+    }, [property, retry]);
 
     // Details remain BELOW the customer list; only the viewport scrolls.
     useEffect(() => {
@@ -69,10 +67,7 @@ export function CustomersDashboard() {
         return () => window.cancelAnimationFrame(frame);
     }, [selectedId]);
 
-    const data = useMemo(
-        () => demo ? sampleHistory(property) : liveData,
-        [demo, property, liveData]
-    );
+    const data = liveData;
 
     const customers = useMemo(() => {
         const search = query.trim().toLowerCase();
@@ -111,10 +106,8 @@ export function CustomersDashboard() {
         setPage(1);
         setSelectedId(null);
         setCustomerProperty("");
-        if (!demo) {
-            setLoading(true);
-            setError("");
-        }
+        setLoading(true);
+        setError("");
     }
 
     function changePage(next: number) {
@@ -125,23 +118,6 @@ export function CustomersDashboard() {
 
     return (
         <div className="space-y-5 font-sans">
-            {process.env.NODE_ENV === "development" && (
-                <div className="flex flex-wrap items-center gap-3">
-                    <button type="button" className={button} onClick={() => {
-                        const next = !demo;
-                        setDemo(next);
-                        setLoading(!next);
-                        setError("");
-                        setProperty("");
-                        setQuery("");
-                        setPage(1);
-                        setSelectedId(null);
-                        setCustomerProperty("");
-                    }}>{demo ? "Return to live data" : "Preview sample data"}</button>
-                    {demo && <span className="text-xs text-slate">SAMPLE DATA — local preview only (not saved)</span>}
-                </div>
-            )}
-
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                 <div className="flex-1">
                     <label htmlFor="customer-search" className="mb-1.5 block text-sm text-ink">Find a customer</label>
@@ -164,8 +140,8 @@ export function CustomersDashboard() {
                 </div>
             </div>
 
-            {!demo && loading && <section role="status" className={card}>Loading customers…</section>}
-            {!demo && error && (
+            {loading && <section role="status" className={card}>Loading customers…</section>}
+            {error && (
                 <section role="alert" className={card}>{error}{" "}
                     <button type="button" className="text-blue-dark underline" onClick={() => {
                         setLoading(true);
@@ -176,7 +152,7 @@ export function CustomersDashboard() {
                 </section>
             )}
 
-            {data && (demo || (!loading && !error)) && (
+            {data && !loading && !error && (
                 <>
                     {!selected && (
                         <section className={card} aria-label="Customer overview">

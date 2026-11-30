@@ -4,22 +4,15 @@ import { formatLocation, formatPrice, lowestRate, needsAttention, plural } from 
 import type { Listing } from "@/types/listing";
 import { ListingCover } from "./ListingCover";
 
-// The SAME card renders both actual and development-only sample listings.
-// Sample mode changes only actions so test data cannot reach the real editor.
 // `headingLevel` h3 fits the card under a section's h2 (the home page).
-export function ListingRow({ listing, index, isSample = false, headingLevel: Heading = "h2" }: {
+export function ListingRow({ listing, index, headingLevel: Heading = "h2" }: {
   listing: Listing;
   index: number;
-  isSample?: boolean;
   headingLevel?: "h2" | "h3";
 }) {
-  const editHref = isSample
-    ? `/listings/mock/${encodeURIComponent(listing.id)}/edit`
-    : `/listings/${listing.id}/edit`;
+  const editHref = `/listings/${listing.id}/edit`;
   const rate = lowestRate(listing.rooms);
-  const cardHref = isSample
-    ? `/listings?sample=preview&id=${encodeURIComponent(listing.id)}`
-    : editHref;
+  const cardHref = editHref;
 
   return (
     <li className="tile-in" style={{ "--i": index } as React.CSSProperties}>
@@ -27,7 +20,7 @@ export function ListingRow({ listing, index, isSample = false, headingLevel: Hea
         {/* The full card is clickable; action links sit above this overlay. */}
         <Link
           href={cardHref}
-          aria-label={`${isSample ? "Preview" : "Edit"} ${listing.name}`}
+          aria-label={`Edit ${listing.name}`}
           className="absolute inset-0 z-10 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue"
         />
         <ListingCover photo={listing.photos[0]} sizes="(min-width: 640px) 256px, 100vw" zoom eager={index === 0} className="aspect-[3/2] w-full border border-edge sm:w-64" />
@@ -49,24 +42,14 @@ export function ListingRow({ listing, index, isSample = false, headingLevel: Hea
             <li><Tag size="md">{plural(listing.rooms.length, "room type")}</Tag></li>
             {needsAttention(listing).map((todo) => (
               <li key={todo.tab}>
-                {isSample ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-control border border-danger/50 px-2.5 py-1 text-sm text-danger">
-                    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-                      <path d="M12 7v6M12 16.5h.01" />
-                      <circle cx="12" cy="12" r="9" />
-                    </svg>
-                    {todo.label}
-                  </span>
-                ) : (
-                  <Link href={`${editHref}?tab=${todo.tab}`} className="relative z-20 inline-flex items-center gap-1.5 rounded-control border border-danger/50 px-2.5 py-1 text-sm text-danger transition-colors hover:bg-danger/10">
-                    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-                      <path d="M12 7v6M12 16.5h.01" />
-                      <circle cx="12" cy="12" r="9" />
-                    </svg>
-                    {todo.label}
-                    <span className="sr-only"> to {listing.name}</span>
-                  </Link>
-                )}
+                <Link href={`${editHref}?tab=${todo.tab}`} className="relative z-20 inline-flex items-center gap-1.5 rounded-control border border-danger/50 px-2.5 py-1 text-sm text-danger transition-colors hover:bg-danger/10">
+                  <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                    <path d="M12 7v6M12 16.5h.01" />
+                    <circle cx="12" cy="12" r="9" />
+                  </svg>
+                  {todo.label}
+                  <span className="sr-only"> to {listing.name}</span>
+                </Link>
               </li>
             ))}
           </ul>

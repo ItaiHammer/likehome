@@ -31,20 +31,16 @@ import {
 } from "@/lib/promotions";
 import type { HotelRecipient, Message } from "@/types/messages";
 import { PropertyPicker } from "../_components/PropertyPicker";
-import {
-  SAMPLE_CUSTOMERS_BY_HOTEL,
-  SAMPLE_DRAFTS,
-  SAMPLE_PROMOTION_PROPERTIES,
-  SAMPLE_RECIPIENTS_BY_HOTEL,
-  SAMPLE_SENT_MESSAGES,
-} from "./mock-data";
 
 interface PromotionsClientProps {
   ownerId: string;
   initialProperties: PromotionPropertyOption[];
   listingsError: boolean;
-  isDevelopment: boolean;
 }
+
+const SAMPLE_PROMOTION_PROPERTIES: PromotionPropertyOption[] = [];
+const SAMPLE_RECIPIENTS_BY_HOTEL: Record<string, HotelRecipient[]> = {};
+const SAMPLE_CUSTOMERS_BY_HOTEL: Record<string, HotelCustomer[]> = {};
 
 const noSubscribe = () => () => {};
 const EMPTY_DRAFTS: PromotionDraft[] = [];
@@ -100,15 +96,14 @@ export function PromotionsClient({
   ownerId,
   initialProperties,
   listingsError,
-  isDevelopment,
 }: PromotionsClientProps) {
   const router = useRouter();
   const { toast, messageKey, show, dismiss } = useToast(4500);
 
-  const [preview, setPreview] = useState(false);
+  const preview = false;
   const [tab, setTab] = useState<"create" | "campaigns">("create");
-  const [sampleDrafts, setSampleDrafts] = useState<PromotionDraft[]>(SAMPLE_DRAFTS);
-  const [sampleSentMessages, setSampleSentMessages] = useState<Message[]>(SAMPLE_SENT_MESSAGES);
+  const [sampleDrafts, setSampleDrafts] = useState<PromotionDraft[]>([]);
+  const [sampleSentMessages, setSampleSentMessages] = useState<Message[]>([]);
 
   const [propertyId, setPropertyId] = useState(initialProperties[0]?.id ?? "");
   const [roomId, setRoomId] = useState(initialProperties[0]?.rooms[0]?.id ?? "");
@@ -310,41 +305,7 @@ export function PromotionsClient({
     setFieldErrors({});
   }
 
-  function togglePreview() {
-    const next = !preview;
-    setPreview(next);
-    setTab("create");
-    setFieldErrors({});
-    setEditingDraftId(null);
-    if (next) {
-      const first = SAMPLE_PROMOTION_PROPERTIES[0];
-      setPropertyId(first.id);
-      setRoomId(first.rooms[0]?.id ?? "");
-      setCategory("Room openings");
-      setAudience("all_guests");
-      setCampaignName("Coastal weekend openings");
-      setSubject("Coastal king rooms opened up at Harbor House");
-      setMessage(
-        "A few Coastal king rooms recently opened up in Monterey. Message us anytime if you would like to plan another weekend stay.",
-      );
-      setDiscountPercent(10);
-      setFirstEligibleNight("2026-12-06");
-      setLastEligibleNight("2026-12-09");
-    } else {
-      const first = initialProperties[0] ?? null;
-      setPropertyId(first?.id ?? "");
-      setRoomId(first?.rooms[0]?.id ?? "");
-      setCategory("Room openings");
-      setAudience("all_guests");
-      setCampaignName("");
-      setSubject("");
-      setMessage("");
-      setDiscountPercent(10);
-      setFirstEligibleNight("");
-      setLastEligibleNight("");
-      setReloadTick((n) => n + 1);
-    }
-  }
+
 
   function handlePropertyChange(nextId: string) {
     const nextProp = properties.find((p) => p.id === nextId) ?? null;
@@ -605,11 +566,6 @@ export function PromotionsClient({
   if (!preview && listingsError) {
     return (
       <div className="space-y-4 font-sans">
-        {isDevelopment && (
-          <Button variant="secondary" size="sm" onClick={togglePreview}>
-            Preview sample data
-          </Button>
-        )}
         <Card as="section" className="space-y-4">
           <div role="alert" className="space-y-1">
             <p className="text-base font-semibold text-ink">Couldn&apos;t load your properties</p>
@@ -628,11 +584,6 @@ export function PromotionsClient({
   if (!preview && initialProperties.length === 0) {
     return (
       <div className="space-y-4 font-sans">
-        {isDevelopment && (
-          <Button variant="secondary" size="sm" onClick={togglePreview}>
-            Preview sample data
-          </Button>
-        )}
         <Card as="section" className="space-y-4">
           <div>
             <h2 className="font-serif text-2xl text-ink">No properties yet</h2>
@@ -652,18 +603,6 @@ export function PromotionsClient({
 
   return (
     <div className="space-y-5 font-sans">
-      {isDevelopment && (
-        <div className="flex flex-wrap items-center gap-3">
-          <Button variant="secondary" size="sm" onClick={togglePreview}>
-            {preview ? "Return to live data" : "Preview sample data"}
-          </Button>
-          {preview && (
-            <span className="text-xs text-slate">
-              SAMPLE DATA — local preview only (not sent or saved)
-            </span>
-          )}
-        </div>
-      )}
 
       <Tabs
         label="Promotions sections"

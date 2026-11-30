@@ -23,13 +23,10 @@ const OpenCancelDialog = createContext<((target: Target) => void) | null>(null);
 // closes it on Escape and makes the page behind it inert. The database works out the refund; this only shows it.
 export function CancelBookingDialog({
   returnFocusTo,
-  sample = false,
   children,
 }: {
   /** Id of what to focus on close when the card that opened the dialog is gone */
   returnFocusTo: string;
-  /** Dev-only sample bookings: nothing is cancelled */
-  sample?: boolean;
   children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -64,19 +61,15 @@ export function CancelBookingDialog({
 
   async function confirm() {
     if (pending || !target) return;
-    const { booking, quote } = target;
+    const { booking } = target;
     setError(null);
     setPending(true);
-    const result = sample
-      ? await new Promise<CancelResult>((resolve) =>
-          window.setTimeout(() => resolve({ status: "cancelled", refund: quote.refund, refundPoints: quote.refundPoints }), 700),
-        )
-      : await cancelBooking(booking.id).catch((): CancelResult => ({ status: "failed", message: "We couldn’t reach LikeHome. Check your connection and try again." }));
+    const result = await cancelBooking(booking.id).catch((): CancelResult => ({ status: "failed", message: "We couldn’t reach LikeHome. Check your connection and try again." }));
     setPending(false);
 
     if (result.status === "cancelled" || result.status === "notCancellable") {
       // Now, not when the dialog closes: leaving with Back skips onClose, and Next's cache would show the booking as active
-      if (!sample) router.refresh();
+      router.refresh();
       setDone(result);
     } else if (result.status === "signedOut") {
       setError({ message: "Your sign-in has ended. Sign in again to cancel.", signIn: true });
@@ -87,7 +80,7 @@ export function CancelBookingDialog({
     if (!dialogRef.current?.open) dialogRef.current?.showModal();
   }
 
-  const outcome = done && outcomeText(done, sample);
+  const outcome = done && outcomeText(done);
 
   return (
     <OpenCancelDialog value={open}>
@@ -157,17 +150,11 @@ export function CancelBookingDialog({
   );
 }
 
-function outcomeText(done: Done, sample: boolean): { title: string; text: string } {
+function outcomeText(done: Done): { title: string; text: string } {
   if (done.status === "notCancellable") {
     return {
       title: "This reservation can’t be cancelled anymore.",
       text: "It may already be cancelled, or it’s now too late to cancel online. Your bookings are up to date.",
-    };
-  }
-  if (sample) {
-    return {
-      title: "That was a sample booking.",
-      text: `Nothing was cancelled. A real cancellation would ${done.refundPoints > 0 ? `add ${points(done.refundPoints)} to your account` : "not refund anything"}.`,
     };
   }
   return {

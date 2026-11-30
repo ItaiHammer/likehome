@@ -9,7 +9,6 @@ import { initials } from "@/lib/bookings";
 import type { OwnerSummary } from "@/lib/hotel-customers";
 import { buildOwnerPortfolioStats, MAX_OWNER_NAME, validateOwnerName } from "@/lib/owner-account";
 import { updateOwnerProfile } from "./actions";
-import { SAMPLE_OWNER_ACCOUNT } from "./mock-data";
 
 interface OwnerAccountClientProps {
   initialFullName: string;
@@ -17,7 +16,6 @@ interface OwnerAccountClientProps {
   listingsCount: number;
   summary: OwnerSummary | null;
   loadFailed: boolean;
-  isDevelopment: boolean;
 }
 
 export function OwnerAccountClient({
@@ -26,11 +24,8 @@ export function OwnerAccountClient({
   listingsCount,
   summary,
   loadFailed,
-  isDevelopment,
 }: OwnerAccountClientProps) {
-  const [preview, setPreview] = useState(false);
   const [fullName, setFullName] = useState(initialFullName);
-  const [previewName, setPreviewName] = useState(SAMPLE_OWNER_ACCOUNT.fullName);
   const [isEditingName, setIsEditingName] = useState(false);
   const [draftName, setDraftName] = useState(initialFullName);
   const [nameError, setNameError] = useState("");
@@ -38,20 +33,11 @@ export function OwnerAccountClient({
   const [saving, setSaving] = useState(false);
   const { toast, messageKey, show, dismiss } = useToast(4500);
 
-  const activeName = preview ? previewName : fullName;
-  const activeEmail = preview ? SAMPLE_OWNER_ACCOUNT.email : email;
-  const activeListingsCount = preview ? SAMPLE_OWNER_ACCOUNT.listingsCount : listingsCount;
-  const activeSummary = preview ? SAMPLE_OWNER_ACCOUNT.summary : summary;
+  const activeName = fullName;
+  const activeEmail = email;
+  const activeListingsCount = listingsCount;
+  const activeSummary = summary;
   const stats = buildOwnerPortfolioStats(activeListingsCount, activeSummary);
-
-  function togglePreview() {
-    const next = !preview;
-    setPreview(next);
-    setIsEditingName(false);
-    setNameError("");
-    setSignedOut(false);
-    setDraftName(next ? SAMPLE_OWNER_ACCOUNT.fullName : fullName);
-  }
 
   function startEdit() {
     setDraftName(activeName);
@@ -74,18 +60,6 @@ export function OwnerAccountClient({
     const valid = validateOwnerName(draftName);
     if (!valid.ok) {
       setNameError(valid.error);
-      return;
-    }
-
-    if (preview) {
-      setPreviewName(valid.fullName);
-      setDraftName(valid.fullName);
-      setNameError("");
-      setIsEditingName(false);
-      show({
-        title: "Sample preview updated",
-        body: "Changes in sample mode are local only and not saved.",
-      });
       return;
     }
 
@@ -121,20 +95,7 @@ export function OwnerAccountClient({
 
   return (
     <div className="space-y-5 font-sans">
-      {isDevelopment && (
-        <div className="flex flex-wrap items-center gap-3">
-          <Button variant="secondary" size="sm" onClick={togglePreview}>
-            {preview ? "Return to live data" : "Preview sample data"}
-          </Button>
-          {preview && (
-            <span className="text-xs text-slate">
-              SAMPLE DATA — local preview only (not saved)
-            </span>
-          )}
-        </div>
-      )}
-
-      {!preview && loadFailed && (
+      {loadFailed && (
         <p
           role="alert"
           className="rounded-lg border border-danger/40 bg-surface px-4 py-3 text-sm text-danger"

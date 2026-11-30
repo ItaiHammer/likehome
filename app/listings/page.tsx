@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { SkyBackground } from "@/app/_components/SkyBackground";
@@ -16,14 +15,12 @@ import { OwnerSidebar } from "@/app/property-dashboard/_components/OwnerSidebar"
 import { EmptyListings } from "./_components/EmptyListings";
 import { ListingsCalendar, ListingsCalendarSkeleton } from "./_components/ListingsCalendar";
 import { ListingCreationToast } from "./_components/ListingCreationToast";
-import { MockListingPreview } from "./_components/MockListingPreview";
 import { ListingRow } from "./_components/ListingRow";
-import { MockListingRows } from "./_components/MockListingRows";
 
 export const metadata: Metadata = { title: "My listings - LikeHome" };
 
 type Props = {
-  searchParams: Promise<{ sample?: string; id?: string; created?: string; date?: string; stay?: string }>;
+  searchParams: Promise<{ created?: string; date?: string; stay?: string }>;
 };
 
 export default async function MyListingsPage({ searchParams }: Props) {
@@ -33,20 +30,11 @@ export default async function MyListingsPage({ searchParams }: Props) {
   if (viewer.role === "unchosen") redirect(PAGE_ROUTES.ACCOUNT_TYPE);
   if (viewer.role !== "business") redirect(PAGE_ROUTES.AUTHORIZATION_ERROR);
 
-  const { sample, id, created, date, stay } = await searchParams;
-  const isDevelopment = process.env.NODE_ENV === "development";
-  const isSample = isDevelopment && (sample === "1" || sample === "preview");
-
-  let listings: Listing[];
-  if (isSample) {
-    const { mockListings } = await import("./mock/data");
-    listings = mockListings;
-  } else {
-    const { data, error } = await getMyListings(user.id);
-    if (error) throw new Error(error.message);
-    if (!data) throw new Error("Listings unavailable");
-    listings = data;
-  }
+  const { created, date, stay } = await searchParams;
+  const { data, error } = await getMyListings(user.id);
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("Listings unavailable");
+  const listings: Listing[] = data;
 
   const { data: account } = await getAccount(user.id);
   const ownerName =
@@ -55,34 +43,11 @@ export default async function MyListingsPage({ searchParams }: Props) {
       : "Property owner";
   const ownerEmail = typeof account?.email === "string" ? account.email : null;
 
-  if (isSample && sample === "preview") {
-    const selectedListing = listings.find((listing) => listing.id === id);
-    const previewId = id ?? listings[0]?.id;
-    return (
-      <main className="flex flex-1 flex-col">
-        <div className="mx-auto grid w-full max-w-6xl flex-1 items-start gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-8">
-          <OwnerSidebar active="listings" name={ownerName} email={ownerEmail} className="w-full lg:sticky lg:top-5" />
-          <div className="min-w-0">
-            <p className="rounded-control border border-blue/20 bg-blue/10 px-4 py-3 text-sm text-ink">
-              <strong>SAMPLE DATA</strong> - This listing is fictional and has not been saved or published.
-            </p>
-            {previewId && <MockListingPreview listingId={previewId} fallback={selectedListing} />}
-          </div>
-        </div>
-      </main>
-    );
-  }
-
   // The calendar opens on ?date= (the homepage's day tiles link there), else the owner's today; ?stay= opens that guest
   const today = await guestToday();
   const calendarDate = calendarDateParam(date) ?? today;
 
-  const toastKind =
-    created === "1" && !isSample
-      ? "created"
-      : created === "sample" && isSample
-        ? "sample"
-        : null;
+  const toastKind = created === "1" ? "created" : null;
 
   return (
     <main className="flex flex-1 flex-col">
@@ -103,43 +68,27 @@ export default async function MyListingsPage({ searchParams }: Props) {
           {listings.length > 0 && (
             <div id={CALENDAR_ANCHOR} className="scroll-mt-6">
               <Suspense fallback={<ListingsCalendarSkeleton />}>
-                <ListingsCalendar listings={listings} today={today} date={calendarDate} stay={stay} sample={isSample} />
+                <ListingsCalendar listings={listings} today={today} date={calendarDate} stay={stay} />
               </Suspense>
             </div>
           )}
-          {(isDevelopment || listings.length > 0) && (
+          {listings.length > 0 && (
             <div className="flex flex-wrap items-center gap-3">
-              {isDevelopment && (
-                <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2 rounded-control border border-blue/20 bg-blue/5 px-4 py-3 text-sm">
-                  <p className="min-w-0 text-ink">
-                    {isSample
-                      ? "SAMPLE DATA - Sample properties. Changes are stored in this browser only."
-                      : "Preview My listings with test properties without creating any."}
-                  </p>
-                  <Link href={isSample ? "/listings" : "/listings?sample=1"} className="shrink-0 font-semibold text-blue hover:text-blue-dark">
-                    {isSample ? "Return to real listings" : "Show sample listings"}
-                  </Link>
-                </div>
-              )}
-              {listings.length > 0 && (
-                <Button href={isSample ? "/listings/new?sample=1" : "/listings/new"} className="ml-auto shrink-0 whitespace-nowrap">
-                  <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                    <path d="M10 4v12M4 10h12" />
-                  </svg>
-                  Add property
-                </Button>
-              )}
+              <Button href="/listings/new" className="ml-auto shrink-0 whitespace-nowrap">
+                <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M10 4v12M4 10h12" />
+                </svg>
+                Add property
+              </Button>
             </div>
           )}
 
           {listings.length > 0 ? (
-            isSample ? <MockListingRows listings={listings} /> : (
-              <ul className="space-y-4">
-                {listings.map((listing, index) => (
-                  <ListingRow key={listing.id} listing={listing} index={index} />
-                ))}
-              </ul>
-            )
+            <ul className="space-y-4">
+              {listings.map((listing, index) => (
+                <ListingRow key={listing.id} listing={listing} index={index} />
+              ))}
+            </ul>
           ) : (
             // EmptyListings has its own Add property button. Do not duplicate it above.
             <EmptyListings />
