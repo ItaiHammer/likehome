@@ -43,7 +43,7 @@ async function loadConfirmation(id: string, today: string) {
     : { used: pointsUsed.data, earned: pointsEarned.data, balance: points.balance };
   // payments.card_number holds only the last 4 digits; there's no card brand column
   const last4 = (payments.data?.[0]?.card_number as string | undefined) ?? null;
-  // What was charged, which a later change to the booking doesn't alter (changes aren't charged yet).
+  // What has been charged so far, including the separate insurance premium when purchased.
   // $0 is a real amount when points covered the whole stay.
   const pointsSpent = pointsUsed.error ? 0 : pointsUsed.data;
   const charged = amountPaid.data;
@@ -124,6 +124,7 @@ export default async function BookingConfirmedPage(props: PageProps<"/MyBookings
               <Detail label="Dates" value={formatStayDates(booking.checkIn, booking.checkOut)} />
               <Detail label="Nights" value={`${nights} ${nights === 1 ? "night" : "nights"}`} />
               <Detail label="Guests" value={`${booking.guests} ${booking.guests === 1 ? "guest" : "guests"}`} />
+              {booking.hasInsurance && <Detail label="Cancellation insurance" value="Included" />}
             </dl>
           </div>
         </div>

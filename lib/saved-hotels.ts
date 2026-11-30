@@ -50,6 +50,12 @@ export function legacyCopyLeft(ids: string[], statuses: number[]): string[] {
 // "unavailable": signed in to an account that can't save hotels (only personal accounts can), so no hearts
 export type SavedStatus = "loading" | "signed-in" | "signed-out" | "error" | "unavailable";
 
+/** Keep the heart's accessible action in sync with its saved state. */
+export function savedHotelActionLabel(status: SavedStatus, saved: boolean, hotelName: string): string {
+  if (status === "signed-out") return `Sign in to save ${hotelName}`;
+  return saved ? `Remove ${hotelName} from saved hotels` : `Save ${hotelName}`;
+}
+
 export type SavedHotels = {
   status: SavedStatus;
   ids: ReadonlySet<string>;

@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { createClient } from "@/utils/supabase/server";
 import type { Booking } from "@/lib/bookings";
+import type { TransactionHistoryRow } from "@/lib/transaction-display";
 // Read-only history for the MyBookings dashboard. Both RPCs use auth.uid(), so no account id is passed.
 // Amounts are completed transactions only; dates are YYYY-MM-DD.
 
@@ -26,14 +27,6 @@ export type BookingHistoryRow = {
   points_refunded: number;
 };
 
-export type TransactionHistoryRow = {
-  id: string;
-  payment_id: string;
-  amount: number | string;
-  transaction_type: string;
-  status: string;
-  created_at: string;
-};
 
 export function toBooking(row: BookingHistoryRow): Booking {
   return {
@@ -47,6 +40,7 @@ export function toBooking(row: BookingHistoryRow): Booking {
     city: row.city,
     photoUrl: row.photo_url,
     roomType: row.room_type,
+    hasInsurance: row.has_insurance === true,
   };
 }
 
@@ -74,7 +68,7 @@ export async function getTransactionHistory() {
   const cookieStore = await cookies();
   const supabase = createClient(cookieStore);
   const { data, error } = await supabase.rpc("get_transaction_history");
-  return { data: data ?? [], error };
+  return { data: (data ?? []) as TransactionHistoryRow[], error };
 }
 // Owner side (US 4.7.3). Both RPCs check hotels.owner_id = auth.uid() in the database.
 // hotelId scopes to one listing; omit it for all of the owner's listings.

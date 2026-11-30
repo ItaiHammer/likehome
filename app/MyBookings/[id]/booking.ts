@@ -19,6 +19,7 @@ export type ReservationRow = {
   children?: number | null;
   total_price: number | string;
   status: string | null;
+  has_insurance?: boolean | null;
 };
 
 /** The signed-in guest's reservation, for the booking pages under /MyBookings/[id]. `path` is where sign-in returns to. */
@@ -49,6 +50,7 @@ export function toBooking(r: ReservationRow, stay: Stay | null, today: string): 
     children: r.children ?? 0,
     roomId: r.room_id,
     total: Number(r.total_price),
+    hasInsurance: r.has_insurance === true,
     blocker: changeBlocker({ status, checkIn: r.check_in, checkOut: r.check_out }, today),
     livePrices: !!stay?.liteapiId && !!stay.liteapiConfigured,
   };

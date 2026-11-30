@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PAGE_ROUTES } from "@/constants/routes";
-import { bookingCode, changeBlocker, datesProblem, findOverlap, formatStayDates, money, overlapMessage, partyLabel, TOO_CLOSE_TO_CHANGE, type OtherStay } from "@/lib/bookings";
+import { bookingChangePaymentNote, bookingCode, changeBlocker, datesProblem, findOverlap, formatStayDates, money, overlapMessage, partyLabel, TOO_CLOSE_TO_CHANGE, type OtherStay } from "@/lib/bookings";
 import { calculateTotalPrice, MAX_NIGHTS, todayInTimeZone } from "@/utils/reservation-logic";
 import { browserTimeZone, formatDate, nightsBetween, todayISO } from "../../_components/dates";
 import { isMotionReduced } from "../../_components/motion";
@@ -36,6 +36,7 @@ export type BookingToChange = {
   children: number;
   roomId: string;
   total: number;
+  hasInsurance?: boolean;
   /** Why the booking can't be changed, or null when it can */
   blocker: string | null;
   livePrices: boolean;
@@ -49,7 +50,7 @@ const noSubscribe = () => () => {};
 const nightsLabel = (n: number) => `${n} ${n === 1 ? "night" : "nights"}`;
 
 // Change the dates, room or guests of a booking through PATCH /api/reservations/[id].
-// The API reprices the stay (nights × nightly price); no difference is charged or refunded yet.
+// The API reprices the stay and records payment adjustments according to insurance status.
 export function ChangeBooking({
   booking,
   rooms: listedRooms,
@@ -356,6 +357,7 @@ export function ChangeBooking({
                   <p>
                     {currentRoom.name} · {partyLabel(current.guests, current.children)} · {money(current.total)}
                   </p>
+                  {booking.hasInsurance && <p className="mt-1 font-medium text-blue-dark">Cancellation insurance included</p>}
                 </div>
               </div>
 
@@ -446,7 +448,7 @@ export function ChangeBooking({
                 )}
               </button>
               <p className="text-center text-sm text-slate">
-                {!changed ? "Change your dates, room or guests, then save." : difference !== 0 ? "Price changes aren’t charged or refunded yet." : "Your price stays the same."}
+                {bookingChangePaymentNote({ changed, difference, hasInsurance: booking.hasInsurance === true, sample })}
               </p>
             </div>
           ) : (

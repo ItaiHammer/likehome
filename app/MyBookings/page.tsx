@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Button, FormError } from "@/app/_components/ui";
 import { PAGE_ROUTES } from "@/constants/routes";
-import { firstName, groupBookings, toCancellationQuote, money, type Booking, type CancellationQuote } from "@/lib/bookings";
+import { firstName, groupBookings, toCancellationQuote, type Booking, type CancellationQuote } from "@/lib/bookings";
 import { isListedHotel } from "@/lib/recently-viewed";
 import { getAccount } from "@/utils/accounts";
 import { getFavoriteHotels } from "@/utils/favorite-hotels";
@@ -18,7 +18,8 @@ import { SampleNotice } from "./_components/SampleNotice";
 import { SavedHotelsList } from "./_components/SavedHotelsList";
 import { UpcomingBooking } from "./_components/UpcomingBooking";
 import { getSampleBookings, getSampleQuote } from "./sampleBookings";
-import { getMyBookings, getTransactionHistory, type TransactionHistoryRow } from "@/utils/history";
+import { getMyBookings, getTransactionHistory } from "@/utils/history";
+import { toAccountTransaction } from "@/lib/transaction-display";
 import { getPointsBalance } from "@/utils/points";
 import { getViewer } from "@/utils/viewer";
 
@@ -64,26 +65,7 @@ async function loadMyBookings() {
 
   const bookings = bookingHistory.data ?? [];
   
-  const transactionRows =
-    (transactionHistory.data ?? []) as TransactionHistoryRow[];
-
-  const transactions: Transaction[] = transactionRows.map((row) => ({
-    id: row.id,
-    title:
-      row.transaction_type === "charge"
-        ? "Booking payment"
-        : row.transaction_type === "refund"
-          ? "Refund"
-          : row.transaction_type,
-    subtitle: `${money(Number(row.amount))} · ${row.created_at.slice(0, 10)}`,
-    status:
-      row.status === "completed"
-        ? row.transaction_type === "refund"
-          ? "Refunded"
-          : "Paid"
-        : row.status,
-    image: null,
-  }));
+  const transactions: Transaction[] = (transactionHistory.data ?? []).map(toAccountTransaction);
   // Create lookup map from STAYS static data for reliable price/image matching
   const staysByName = new Map(
     STAYS.map((stay) => [stay.name.toLowerCase().trim(), stay])

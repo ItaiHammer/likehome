@@ -31,6 +31,7 @@ export function getSampleBookings(today: string, empty = false): { name: string;
         city: "San Diego",
         photoUrl: "https://picsum.photos/seed/sunset-1/800/600",
         roomType: "Ocean studio",
+        hasInsurance: true,
       },
       {
         id: "c41f6b2d-0e8a-4d3c-9f57-1a2b3c4d5e6f",
@@ -122,6 +123,7 @@ export function getSampleBooking(id: string, today: string): { booking: BookingT
       children: 0,
       roomId: "booked",
       total: calculateTotalPrice(b.checkIn, b.checkOut, BOOKED_NIGHTLY),
+      hasInsurance: b.hasInsurance === true,
       blocker: changeBlocker(b, today),
       livePrices: false,
     },

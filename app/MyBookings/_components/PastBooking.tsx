@@ -14,6 +14,7 @@ export function PastBooking({ booking, sample = false }: { booking: Booking; sam
             {bookingDisplayName(booking.hotelName)}
           </h3>
           {cancelled && <Tag>Cancelled</Tag>}
+          {booking.hasInsurance && <Tag tone="blue">Cancellation insurance</Tag>}
         </div>
         <p className="mt-0.5 text-sm text-slate">
           {[booking.city, formatStayDates(booking.checkIn, booking.checkOut)]
