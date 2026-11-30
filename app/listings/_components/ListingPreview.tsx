@@ -25,14 +25,13 @@ export function ListingPreview({ draft, backLink }: { draft: ListingDraft; backL
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
       <div className="mb-6">{backLink}</div>
-      <p className="mb-6 text-sm text-slate"><span className="font-semibold text-ink">Preview only.</span> Unsaved changes are included. Booking and favorites are disabled.</p>
+      <p className="mb-6 text-sm text-slate"><span className="font-semibold text-ink">Preview only.</span> Unsaved changes are included. Booking is disabled.</p>
 
       <PhotoGallery stayName={draft.name || "Untitled property"} photos={draft.photos.map((photo) => photo.url)} />
 
       <header className="mt-7">
         <div className="flex items-start justify-between gap-4">
           <h1 className="min-w-0 flex-1 break-words text-balance font-serif text-[40px] leading-[48px] text-ink sm:text-[52px] sm:leading-[60px]">{stayDisplayName(draft.name) || "Untitled property"}</h1>
-          <span aria-label="Favorite unavailable in preview" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-edge bg-surface text-slate opacity-60">♡</span>
         </div>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-base text-slate">
           <p>{location || "No address yet"}</p>
@@ -105,42 +104,6 @@ export function ListingPreview({ draft, backLink }: { draft: ListingDraft; backL
           <StayOffers offers={propertyOffers} goodFor={[]} />
         </section>
       )}
-      <section className="mt-12">
-        <h2 className="font-serif text-[30px] text-ink">Find the best stay for you</h2>
-        <p className="mt-2 text-slate">Compare this property with stays you recently viewed.</p>
-        <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Recently viewed card layout preview">
-          {Array.from({ length: 3 }, (_, i) => <PreviewStayCard key={i} />)}
-        </div>
-        <div className="mt-6 flex justify-end"><span aria-disabled="true" className="rounded-control bg-blue/60 px-5 py-3 font-semibold text-on-blue">Compare listings</span></div>
-      </section>
-      <section className="mt-12">
-        <h2 className="font-serif text-[32px] text-ink">Similar stays</h2>
-        <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Similar stays card layout preview">
-          {Array.from({ length: 3 }, (_, i) => <PreviewStayCard key={i} />)}
-        </div>
-      </section>
     </main>
-  );
-}
-
-// Empty outlines represent guest-specific cards without inventing property details.
-function PreviewStayCard() {
-  return (
-    <div aria-hidden="true" className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-edge bg-surface">
-      <div className="aspect-[16/10] border-b border-edge bg-disabled/30" />
-      <div className="flex flex-1 flex-col p-5">
-        <div className="h-6 w-3/4 rounded bg-disabled/40" />
-        <div className="mt-3 h-4 w-1/2 rounded bg-disabled/40" />
-        <div className="mt-6 h-4 w-full rounded bg-disabled/40" />
-        <div className="mt-2 h-4 w-5/6 rounded bg-disabled/40" />
-        <div className="mt-5 flex gap-2">
-          <div className="h-7 w-28 rounded-full border border-edge" />
-          <div className="h-7 w-24 rounded-full border border-edge" />
-        </div>
-        <div className="mt-auto border-t border-edge pt-5">
-          <div className="h-5 w-28 rounded bg-disabled/40" />
-        </div>
-      </div>
-    </div>
   );
 }

@@ -29,9 +29,11 @@ test('duplicate portfolio navigation is gone but editing the name is available',
   assert.match(owner, /onSubmit=\{handleSaveName\}/);
 });
 
-test('payouts and guest communications and promotions are untouched in this pass', () => {
-  assert.match(owner, /Payouts &amp; guest communications/);
-  assert.match(owner, /<SoonButton variant="secondary">Payout settings<\/SoonButton>/);
+test('guest communications uses the shared section style and keeps promotions available', () => {
+  assert.match(
+      owner,
+      /font-serif text-\[32px\] leading-10 text-ink">\s*Guest communications\s*<\/h2>/
+  );
   assert.match(owner, /href=\{PAGE_ROUTES\.OWNER_PROMOTIONS\}/);
 });
 
